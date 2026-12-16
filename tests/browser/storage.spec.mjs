@@ -181,3 +181,35 @@ test('refused restore keeps original profile references on next save',async({pag
   await page.reload();
   expect(await page.evaluate(()=>P100.profile().id)).toBe('qa-one');
 });
+
+test('live split compares like timings only and restores the previous split on undo',async({page},info)=>{
+  await start(page);
+  await page.evaluate(()=>P100Live.next());
+  const log=async(method,seconds)=>{
+    if(method){
+      await page.locator('#repSeconds').fill(seconds);
+      await page.locator('#repMethod').selectOption(method);
+    }
+    await page.locator('[data-live=mark]').click();
+  };
+  const card=page.locator('.rep-feedback');
+  await log('manual','5.25');
+  await expect(card).toContainText('ยังไม่มีเวลาเดิม');
+  await log('gps','6.12');
+  await expect(card).toContainText('GPS โดยประมาณ');
+  await expect(card).toContainText('ยังไม่มีเวลาเดิม');
+  await log('manual','5.20');
+  await expect(card).toContainText('เร็วขึ้น 0.05 วินาที เทียบกับ เที่ยว 1');
+  await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  if(process.env.OUT)await card.screenshot({scale:'css',path:process.env.OUT+'/split-'+info.project.name+'.png'});
+  await log();
+  await expect(card).toContainText('3/4');
+  await expect(card).toContainText('ไม่ได้จับเวลา');
+  await page.locator('[data-live=undo]').click();
+  await expect(card).toContainText('เร็วขึ้น 0.05');
+  await page.reload();
+  await page.locator('[data-action=resumeLive]').first().click();
+  await expect(card).toContainText('เร็วขึ้น 0.05');
+  await log('manual','5.20');
+  await expect(card).toContainText('เท่ากับ เที่ยว 3');
+});

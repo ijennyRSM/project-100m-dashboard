@@ -209,7 +209,7 @@ function render(){
  '<div class="live-unit-count"><strong>'+step.done+'</strong><span>/ '+step.total+' '+(step.kind==="sprint"?"เที่ยว":step.kind==="strength"?"เซต":"ขั้นตอน")+'</span></div>'+
  '<div class="live-action-row"><button type="button" class="btn subtle" data-live="undo" '+(step.done===0?"disabled":"")+' aria-label="ย้อนกลับหนึ่งเที่ยว">− 1</button>'+
  '<button type="button" class="btn primary" data-live="mark" '+(step.done>=step.total?"disabled":"")+'>'+(step.done>=step.total?"ทำครบแล้ว ✓":step.kind==="sprint"?"เสร็จอีก 1 เที่ยว ✓":step.kind==="strength"?"เสร็จอีก 1 เซต ✓":"ทำขั้นตอนนี้แล้ว ✓")+'</button></div>'+
- (step.kind==="sprint"?'<div class="rep-input">'+(step.done<step.total?'<label>เวลาเที่ยวถัดไป (วินาที ถ้ามี)<input id="repSeconds" type="number" inputmode="decimal" min="0.01" max="600" step="0.01"></label><label>วิธีจับเวลา<select id="repMethod"><option value="">เลือกเมื่อบันทึกเวลา</option><option value="manual">จับด้วยมือ</option><option value="gps">GPS โดยประมาณ</option><option value="electronic">ระบบอิเล็กทรอนิกส์</option></select></label>':'')+'</div>'+repList(step.timings):'')+
+ (step.kind==="sprint"?'<div class="rep-input">'+(step.done<step.total?'<label>เวลาเที่ยวถัดไป (วินาที ถ้ามี)<input id="repSeconds" type="number" inputmode="decimal" min="0.01" max="600" step="0.01"></label><label>วิธีจับเวลา<select id="repMethod"><option value="">เลือกเมื่อบันทึกเวลา</option><option value="manual">จับด้วยมือ</option><option value="gps">GPS โดยประมาณ</option><option value="electronic">ระบบอิเล็กทรอนิกส์</option></select></label>':'')+'</div>'+repFeedback(step)+repList(step.timings):'')+
  (step.restSeconds>0?'<div class="live-rest"><div><small>REST TIMER</small><strong id="liveRestTime">'+fmt(clock.remaining(restState(l),now())*1000)+'</strong></div><button type="button" class="btn secondary" data-live="rest" data-seconds="'+step.restSeconds+'">เริ่มพัก '+Math.round(step.restSeconds/60*10)/10+' นาที</button>'+'<button type="button" class="btn secondary" data-live="extendrest">+30 วินาที</button>'+(l.restUntil||l.pausedRestMs!=null?'<button type="button" class="btn subtle" data-live="skiprest">ข้ามพัก</button>':"")+'</div>':"")+
  '</div>'+
  '<div class="live-pagination"><button type="button" class="btn subtle" data-live="previous" '+(l.index===0?"disabled":"")+'>&larr; ก่อนหน้า</button><button type="button" class="btn secondary" data-live="next" '+(l.index===l.steps.length-1?"disabled":"")+' >ขั้นตอนถัดไป &rarr;</button></div>'+
@@ -221,9 +221,34 @@ function render(){
  '<div class="live-secondary-actions"><button class="btn subtle" type="button" data-live="pause">'+(l.runningSince?"หยุดนาฬิกาชั่วคราว":"เดินนาฬิกาต่อ")+'</button><button class="btn danger" type="button" data-live="cancel">ยกเลิก Live Workout</button></div></div>'+
  '<p class="help">หากปิดเว็บหรือกลับหน้าแรก งานที่กดเช็กไว้จะยังอยู่ในโปรไฟล์ สามารถกลับมาฝึกต่อได้ เวลาจับจากนาฬิกาในเครื่อง ไม่ใช่การจับเวลา Sprint อัตโนมัติ</p></div>';
 }
+ const methods={manual:'จับด้วยมือ',gps:'GPS โดยประมาณ',electronic:'ระบบอิเล็กทรอนิกส์'};
+// Compare only with the most recent earlier attempt using the same
+// distance and timing method. Do not treat an untimed rep as a zero.
+function repFeedback(step){
+ const {done,meters,timings=[]}=step;
+ if(!Number.isInteger(done)||done<1||done>100)return '';
+ const items=window.P100repbook.validated(timings);
+ if(!Array.isArray(timings)||items.length!==timings.length||
+    items.some(x=>x.rep>done||x.meters!==meters))return '';
+ const last=items.find(x=>x.rep===done);
+ const previous=last&&items.filter(x=>x.rep<done&&x.method===last.method).at(-1);
+ let comparison='ไม่ได้จับเวลาเที่ยวนี้';
+ if(last){
+   comparison='ยังไม่มีเวลาเดิมที่จับด้วยวิธีเดียวกัน';
+   if(previous){
+     const delta=Math.round(last.seconds*100)-Math.round(previous.seconds*100);
+     const change=delta===0?'เท่ากับ':(delta<0?'เร็วขึ้น ':'ช้าลง ')+(Math.abs(delta)/100).toFixed(2)+' วินาที เทียบกับ';
+     comparison=change+' เที่ยว '+previous.rep;
+   }
+ }
+ return `<section class="rep-feedback" role="status">
+ <div>เที่ยว ${done} · จับเวลาแล้ว ${items.length}/${done} เที่ยว</div>
+ ${last?`<strong>${last.seconds.toFixed(2)} s</strong> · ${last.meters} m · ${methods[last.method]}`:''}
+ <div>${comparison}</div></section>`;
+}
 function repList(rows){
  if(!Array.isArray(rows)||!rows.length||rows.length>100)return '';
- const methods={manual:'จับด้วยมือ',gps:'GPS โดยประมาณ',electronic:'ระบบอิเล็กทรอนิกส์'};
+
  try{
   const items=window.P100repbook.validated(rows);
   if(items.length!==rows.length)return '';

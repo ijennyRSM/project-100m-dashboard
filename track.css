@@ -135,3 +135,6 @@ button.week-day[aria-expanded=true] .week-track i{background:#198460}
 .night-conflicts b{text-align:right;overflow-wrap:anywhere}
 .night-conflicts small{display:block;padding-bottom:12px}
 .night-warning{display:inline-block;background:#ffce65;color:#402805;border-radius:50%;width:18px;line-height:18px}
+
+.live-shell .rep-feedback{border-inline-start:4px solid #1a9b70;border-radius:8px;background:var(--mint);color:var(--text);margin-block:12px;padding:12px 16px;font-size:14px;font-variant-numeric:tabular-nums}
+.live-shell .rep-feedback strong{font-size:24px;letter-spacing:-.03em}
