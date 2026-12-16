@@ -118,6 +118,26 @@
     return list.map(r => `<a class="activity-row" href="#activity/${encodeURIComponent(r.id)}"><span class="activity-glyph glyph-${r.kind}" aria-hidden="true">${r.kind === 'strength' ? '↟' : r.kind === 'sprint' ? 'ϟ' : '↗'}</span><span class="activity-identity"><small>${esc(dateText(r.date))} · ${sources[r.source]}</small><strong>${esc(r.title)}</strong><span>${esc(r.program || kinds[r.kind])}</span></span><span class="activity-measures"><b>${value(r.distance, ' km', 2)}</b><small>${value(r.duration, ' min', 1)}</small></span>${tag(r)}<span class="activity-arrow" aria-hidden="true">↗</span></a>`).join('');
   }
   const empty = (title, text) => `<div class="platform-empty"><span aria-hidden="true">↗</span><h2>${title}</h2><p>${text}</p>${button('ดูแผนฝึกของคุณ', 'plans')}</div>`;
+  function effortPanel(records, days) {
+    const start = days[0].day, end = days[6].day;
+    const previous = new Date(start+'T00:00:00Z');
+    previous.setUTCDate(previous.getUTCDate()-7);
+    const first = previous.toISOString().slice(0,10);
+    const rows = trainingDays(records).filter(r=>r.date>=first && r.date<=end);
+    if (!rows.length) return '';
+    function period(title,list) {
+      const stats = window.P100efforttrend.summarize(list.map(r=>({status:r.status,minutes:r.duration,rpe:r.rpe})));
+      const score = stats.weightedRpe;
+      const coverage = list.length ? 'มีข้อมูล '+stats.sessions+' จาก '+list.length+' ครั้ง' : 'ไม่มีบันทึกการฝึก';
+      return `<div class="effort-period"><span>${title}</span><strong>${score===null?'—':score.toFixed(1)+' / 10'}</strong>
+        ${score===null?'':`<meter min="0" max="10" value="${score}" aria-label="${title}"></meter>`}
+        <small>${coverage}</small></div>`;
+    }
+    return `<section class="effort-panel"><h3>ความเหนื่อยเฉลี่ย (RPE)</h3>
+      ${period('7 วันล่าสุด',rows.filter(r=>r.date>=start))}
+      ${period('7 วันก่อนหน้า',rows.filter(r=>r.date<start))}
+      <small>ถ่วงน้ำหนักตามนาทีที่ฝึก เฉพาะบันทึกในแผนที่มีทั้งเวลาและคะแนนความเหนื่อย</small></section>`;
+  }
   function week() {
     const today = new Date(), days = [];
     for (let i = 6; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); days.push({ day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, label: d.toLocaleDateString('th-TH', { weekday: 'short' }), count: 0 }); }
@@ -131,7 +151,7 @@
     const bars = w.days.map(d => `<div class="week-day"><div class="week-track"><i style="height:${d.count ? Math.max(12, d.count / Math.max(1, ...w.days.map(x => x.count)) * 100) : 0}%"></i></div><b>${d.count}</b><span>${esc(d.label)}</span></div>`).join('');
     return `<div class="platform-heading"><div><span class="eyebrow">TRAINING  /  TODAY</span><h1>ไปต่อในจังหวะของคุณ</h1><p>สวัสดี ${esc(p.name)}</p></div>${button('ดูกิจกรรมทั้งหมด ↗', 'history')}</div>
     <div class="dashboard-columns"><section><article class="training-hero"><div class="hero-kicker"><span class="hero-dot"></span> NEXT SESSION</div><div class="hero-orbit" aria-hidden="true"></div><h2>${esc(next?.title || (o?.unsupported ? 'ไม่รองรับแผนรุ่นนี้' : plan ? 'พร้อมสำหรับบทต่อไป' : 'เริ่มต้นเส้นทางของคุณ'))}</h2><p>${esc(next?.summary || (o?.unsupported ? 'เปิดด้วยแอปรุ่นที่รองรับเพื่อฝึกต่อ ประวัติเดิมยังอยู่' : plan ? 'คุณเดินทางมาถึงท้ายแผนแล้ว เลือกสิ่งที่อยากทำต่อได้เลย' : 'เลือกแผนฝึกที่เหมาะกับคุณ แล้วค่อย ๆ ไปทีละ Session'))}</p><div class="hero-context">${next ? `Block ${next.block} · ครั้งที่ ${next.slot} <span>ประมาณ ${next.minutes} นาทีตามแผน</span>` : 'ไม่มีวันหมดอายุของแผน'}</div><div class="row wrap">${p.activeLive?.planId === plan?.id && plan ? `<button type="button" class="btn hero-start" data-action="resumeLive">กลับไปซ้อมต่อ →</button>` : next ? `<button type="button" class="btn hero-start" data-action="openLive" data-key="${esc(next.key)}">เริ่ม Live Workout →</button>` : button('เลือกแผนฝึก', 'plans', 'hero-start')}${next ? `<button type="button" class="btn hero-secondary" data-action="openWorkout" data-key="${esc(next.key)}">ดูรายละเอียด</button>` : ''}</div></article>
-    <section class="platform-panel week-panel"><div class="platform-section-title"><div><span class="eyebrow">WEEKLY ACTIVITY</span><h2>7 วันที่ผ่านมา</h2></div><span class="platform-caption">จำนวนบันทึก · ไม่รวม Skipped</span></div><div class="week-bars" role="img" aria-label="${esc(w.days.map(d => d.day + ': ' + d.count + ' บันทึก').join(', '))}">${bars}</div><div class="week-metrics">${metric('บันทึกกิจกรรม', value(w.list.length), 'รวมทุกแหล่งที่มา')}${metric('ระยะเวลาที่บันทึก', value(w.duration, ' min', 1), 'รวมเฉพาะค่าที่มี')}${metric('ระยะทางที่บันทึก', value(w.distance, ' km', 2), 'รวมเฉพาะค่าที่มี')}</div><p class="platform-caption">หลายแหล่งอาจบันทึกการฝึกเดียวกัน · ยังไม่รวมรายการซ้ำข้ามแหล่งอัตโนมัติ</p></section></section>
+    <section class="platform-panel week-panel"><div class="platform-section-title"><div><span class="eyebrow">WEEKLY ACTIVITY</span><h2>7 วันที่ผ่านมา</h2></div><span class="platform-caption">จำนวนบันทึก · ไม่รวม Skipped</span></div><div class="week-bars" role="img" aria-label="${esc(w.days.map(d => d.day + ': ' + d.count + ' บันทึก').join(', '))}">${bars}</div><div class="week-metrics">${metric('บันทึกกิจกรรม', value(w.list.length), 'รวมทุกแหล่งที่มา')}${metric('ระยะเวลาที่บันทึก', value(w.duration, ' min', 1), 'รวมเฉพาะค่าที่มี')}${metric('ระยะทางที่บันทึก', value(w.distance, ' km', 2), 'รวมเฉพาะค่าที่มี')}</div><p class="platform-caption">หลายแหล่งอาจบันทึกการฝึกเดียวกัน · ยังไม่รวมรายการซ้ำข้ามแหล่งอัตโนมัติ</p>${effortPanel(all,w.days)}</section></section>
     <aside class="dashboard-rail"><section class="platform-panel program-panel"><span class="eyebrow">PLAN PROGRESS</span><h2>เส้นทางของคุณ</h2><div class="platform-progress" role="img" aria-label="ความคืบหน้า ${o?.percent || 0}%" style="--progress:${o?.percent || 0}%"><span><b>${o?.percent || 0}<small>%</small></b><span>ความคืบหน้าแผน</span></span></div><h3>${esc(plan ? A.planTemplate(plan)?.name || plan.templateId : 'ยังไม่ได้เลือกแผน')}</h3><p class="platform-caption">${o ? `${o.completed} ทำครบ · ${o.skipped} ข้าม · ${o.total} Sessions ทั้งหมด` : 'เลือกสิ่งที่เหมาะกับคุณวันนี้'}</p>${button('ดูแผนฝึก →', 'plans')}<p class="platform-caption">Completed ไปต่อ · Partial กลับมาทำต่อได้</p></section><section class="platform-panel recovery-link"><span class="eyebrow">RECOVERY</span><h2>พักให้พร้อม แล้วค่อยไปต่อ</h2><p>เช็กอินความรู้สึก ดูการนอน และข้อมูลพักฟื้นที่คุณบันทึกไว้</p>${button('ดูสุขภาพและ Recovery ↗', 'recovery')}</section></aside></div>
     <section class="platform-panel recent-panel"><div class="platform-section-title"><div><span class="eyebrow">ACTIVITY FEED</span><h2>กิจกรรมล่าสุด</h2></div>${button('ดูประวัติทั้งหมด', 'history', 'link')}</div>${all.length ? rows(all.slice(0, 4)) : empty('เรื่องราวของคุณเริ่มที่ก้าวแรก', 'ยังไม่มีบันทึกกิจกรรม เมื่อคุณบันทึกการฝึกหรือนำเข้าข้อมูล กิจกรรมจริงจะแสดงที่นี่')}</section>`;
   }

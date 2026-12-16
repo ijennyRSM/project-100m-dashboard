@@ -78,3 +78,13 @@
 .month-grid span:empty{background:none}
 .training-month>small{display:block;line-height:1.6}
 .rep-summary{margin-top:24px}
+
+.effort-panel{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.effort-panel h3{font-size:16px;margin:0 0 14px;color:inherit}
+.effort-period{display:grid;grid-template-columns:1fr auto;gap:3px;margin:12px 0;font-variant-numeric:tabular-nums}
+.effort-period :is(meter,small){grid-column:1/-1}
+.effort-period meter{width:100%;height:16px}
+.effort-period meter::-webkit-meter-bar{background:#85988b33;border:none}
+.effort-period meter::-webkit-meter-optimum-value{background:#308553;border-radius:8px}
+[data-theme=dark] .effort-period meter::-webkit-meter-optimum-value{background:#b3f579}
+.effort-panel small{display:block;line-height:1.6}

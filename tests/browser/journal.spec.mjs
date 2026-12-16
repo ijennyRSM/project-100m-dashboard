@@ -51,3 +51,33 @@ for(const duplicate of [false,true])test('rep groups separate distance and timin
   await page.locator('.rep-summary').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   if(process.env.OUT)await page.locator('.rep-summary').screenshot({scale:'css',path:process.env.OUT+'/reps-'+info.project.name+'.png'});
 });
+
+test('weekly effort uses local date boundaries and excludes imports, skips and missing values',async({page},info)=>{
+  await page.clock.setFixedTime(new Date('2025-01-02T12:00:00'));
+  await openJournal(page,rows=>{
+    const base=rows[0];
+    rows.length=0;
+    for(const [date,duration,rpe,status] of [
+      ['2025-01-02',30,4,'completed'],['2024-12-27',10,8,'partial'],
+      ['2025-01-01',100,null,'completed'],['2025-01-01',100,10,'skipped'],
+      ['2024-12-26',30,7,'completed'],['2024-12-20',30,9,'partial'],
+      ['2024-12-19',90,1,'completed'],['2025-01-03',90,1,'completed']
+    ])rows.push({...base,id:String(rows.length),date,duration,rpe,status});
+  });
+  await page.goto('/');
+  const periods=page.locator('.effort-period');
+  await expect(periods.first()).toContainText('5.0 / 10');
+  await expect(periods.first()).toContainText('2 จาก 3 ครั้ง');
+  await expect(periods.last()).toContainText('8.0 / 10');
+  await page.locator('#theme-mode').click();
+  const panel=page.locator('.effort-panel');
+  await panel.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  if(process.env.OUT)await panel.screenshot({scale:'css',path:process.env.OUT+'/effort-'+info.project.name+'.png'});
+});
+test('no effort rating means no meter or zero score',async({page})=>{
+  await openJournal(page,rows=>{rows[0].rpe=null});
+  await page.goto('/');
+  await expect(page.locator('.effort-panel')).toBeVisible();
+  await expect(page.locator('.effort-period meter')).toHaveCount(0);
+  await expect(page.locator('.effort-period strong').first()).toHaveText('—');
+});
