@@ -100,3 +100,32 @@ test('rejected sleep goal does not leak into the next save',async({page})=>{
   await page.reload();
   expect(await page.evaluate(()=>window.P100.profile().sleepGoalHours)).toBe(8.5);
 });
+
+test('paused rest survives rejected extension, skip and resume, then extends exactly once',async({page})=>{
+  await start(page);
+  const original=await page.evaluate(()=>{
+    const live=window.P100Live;
+    live.next();
+    live.setRest(45);
+    live.togglePause();
+    return live.get().pausedRestMs;
+  });
+  expect(original).toBeGreaterThan(0);
+  for(const method of ['extendRest','skipRest','togglePause','previous']){
+    await refuse(page,()=>page.evaluate(key=>{window.P100Live[key]()},method));
+  }
+  await page.locator('[data-live=extendrest]').click();
+  await page.reload();
+  const session=await page.evaluate(()=>window.P100Live.get());
+  expect(session.index).toBe(1);
+  expect(session.runningSince).toBeNull();
+  expect(session.pausedRestMs).toBe(original+30000);
+});
+
+test('rejected new check-in cannot be written by an unrelated save',async({page})=>{
+  const before=await page.evaluate(()=>window.P100.profile().recovery);
+  await refuse(page,()=>page.evaluate(()=>window.P100.recordRecovery({date:'2026-01-03',sleep:'8'})));
+  await start(page);
+  await page.reload();
+  expect(await page.evaluate(()=>window.P100.profile().recovery)).toEqual(before);
+});
