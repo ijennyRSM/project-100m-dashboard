@@ -57,7 +57,7 @@ function header(){
  '<div class="sidebar-caption">YOUR TRAINING SPACE</div><nav aria-label="เมนูหลัก">'+nav()+'</nav>'+
  '<div class="sidebar-note">'+ico("spark",18)+' <span>ไม่ต้องซ้อมตามวัน<br>กลับมาเมื่อพร้อม แล้วไปต่อได้เลย</span></div></aside>'+
  '<main class="main"><header class="top"><button type="button" class="top-brand" data-page="home"><span class="top-logo">'+ico("activity",20)+'</span><span>PROJECT <b>100M</b></span></button>'+
- '<div class="account"><div class="account-meta"><span class="cloud-dot '+(cloud==="synced"?"ok":"")+'" title="'+esc(cloud)+'"></span><span class="cloud-label">'+esc(accountLabel)+'</span></div>'+
+ '<div class="account"><button type="button" id="theme-mode" aria-label="โหมดมืด" aria-pressed="'+(document.documentElement.dataset.theme==="dark")+'"><span aria-hidden="true"></span></button><div class="account-meta"><span class="cloud-dot '+(cloud==="synced"?"ok":"")+'" title="'+esc(cloud)+'"></span><span class="cloud-label">'+esc(accountLabel)+'</span></div>'+
  '<label class="sr-only" for="switchProfile">เลือกโปรไฟล์</label><span class="avatar">'+esc(p.name?.slice(0,1).toUpperCase()||"A")+'</span>'+
  '<select id="switchProfile" aria-label="เลือกโปรไฟล์">'+A.profiles().map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></div></header>'+
  banner()+'<div class="content" id="main-content" tabindex="-1">'+content()+'</div>'+

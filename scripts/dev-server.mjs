@@ -13,6 +13,13 @@ http.createServer(async (req, res) => {
     if (parts.some(p => p.startsWith('.') || ['node_modules', 'test-results', 'playwright-report'].includes(p))) throw Error('Forbidden');
     const file = resolve(root, '.' + (path.endsWith('/') ? path + 'index.html' : path));
     if (!file.startsWith(root + sep) || !(await stat(file)).isFile()) throw Error('Not found');
+    if (process.env.LOCAL_ONLY==='1') {
+      res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:");
+      if (path==='/cloud-config.js') {
+        res.writeHead(200,{'Content-Type':'text/javascript'});
+        return res.end('window.PROJECT100M_CONFIG={};');
+      }
+    }
     res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(await readFile(file));
   } catch { res.writeHead(404); res.end('Not found'); }
