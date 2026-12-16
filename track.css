@@ -55,3 +55,11 @@
 [data-theme=dark] :is(.live-stage,.live-clock,.live-rest,.live-finish,.live-step,.live-list,.live-head){background:#14231f;color:#eff7f2;border-color:#30423b}
 [data-theme=dark] :is(.live-shell h1,.live-shell h2,.live-shell h3,.live-stage b){color:#eff7f2}
 [data-theme=dark] input::placeholder{color:#b0c4ba}
+
+.drill-guide{text-align:left;border:1px solid var(--line);border-radius:16px;padding:8px 14px;margin:16px 0}
+.drill-guide summary,.drill-guide label{cursor:pointer;min-height:46px;padding:12px 0;font-weight:650;line-height:1.5}
+.drill-guide label{display:flex;align-items:center;gap:10px}
+.drill-guide input[type=checkbox]{width:22px;height:22px;accent-color:#247357}
+.drill-guide summary span,.drill-guide summary small{display:inline-block;background:#dcf5d8;color:#174737;border-radius:12px;padding:3px 8px;font-size:12px}
+.drill{border-top:1px solid var(--line)}
+.drill-guide p{font-size:14px;line-height:1.7}

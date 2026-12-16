@@ -55,6 +55,35 @@ function extendRest(){
  const extended=clock.extend(c,30,t);
  storeRest(l,l.runningSince?extended:clock.pause(extended,t));touch(l);
 }
+function warmupPanel(step){
+ const picked=Array.isArray(step.checkedDrills)?step.checkedDrills:[];
+ const cards=window.P100warmupcards.cards;
+ const count=cards.filter(c=>!c.needsCoachClarification&&picked.includes(c.name)).length;
+ return `<details class="drill-guide"><summary>คลังวอร์มอัป · ฉบับร่าง <span id="drill-total" aria-live="polite">เลือกแล้ว ${count}</span></summary>
+ <p>เลือกเฉพาะท่าที่ทำแล้วตามแผน ไม่ต้องทำครบทุกท่า รอผู้ฝึกสอนตรวจเนื้อหา</p>
+ ${cards.map((c,i)=>`<details class="drill"><summary>${clean(c.name)} <small>${c.needsCoachClarification?'รอยืนยัน':c.difficulty==='advanced'?'ขั้นสูง':'พื้นฐาน'}</small></summary>
+ <p>${clean(c.description)}</p>${c.needsCoachClarification?'':`<p>${clean(c.purpose)} · ${clean(c.muscles.join(', '))}</p>
+ <p><b>จุดสำคัญ</b> ${clean(c.techniqueCues.join(' · '))}</p><p><b>ระวัง</b> ${clean(c.commonMistakes.join(' · '))} · ${clean(c.safety)}</p>
+ <label><input type="checkbox" data-drill="${i}" ${picked.includes(c.name)?'checked':''}> ทำ ${clean(c.name)} แล้ว</label>`}</details>`).join('')}</details>`;
+}
+document.addEventListener('change',event=>{
+ const input=event.target;
+ if(!input.matches('.drill-guide input[data-drill]'))return;
+ const step=activeStep(),cards=window.P100warmupcards.cards,card=cards[Number(input.dataset.drill)];
+ if(step?.kind!=='warmup'||!card||card.needsCoachClarification)return;
+ const old=Array.isArray(step.checkedDrills)?step.checkedDrills:[];
+ step.checkedDrills=cards.filter(c=>!c.needsCoachClarification&&(c===card?input.checked:old.includes(c.name))).map(c=>c.name);
+ document.getElementById('drill-total').textContent='เลือกแล้ว '+step.checkedDrills.length;
+ const open=[...document.querySelectorAll('.drill')].map(el=>el.open);
+ const fields=['liveRpe','liveNotes'].map(id=>[id,document.getElementById(id)?.value]);
+ touch(get());
+ const panel=document.querySelector('.drill-guide');
+ if(!panel)return;
+ panel.open=true;
+ panel.querySelectorAll('.drill').forEach((el,i)=>{el.open=open[i]});
+ for(const [id,value] of fields)if(value!==undefined&&document.getElementById(id))document.getElementById(id).value=value;
+ panel.querySelector('[data-drill="'+input.dataset.drill+'"]')?.focus({preventScroll:true});
+});
 function mark(timing){
  const l=get(),s=activeStep();if(!l||!s)throw Error("ยังไม่ได้เริ่ม Workout");
  if(s.done>=s.total)return l;
@@ -104,6 +133,7 @@ function render(){
  '<div class="live-progress-caption"><span>สำเร็จ '+done+' จาก '+total+' ขั้นย่อย</span><span>ขั้นตอน '+(l.index+1)+' / '+l.steps.length+'</span></div>'+
  '<div class="live-stage"><div class="stage-eyebrow">'+clean(step.kind==="sprint"?"วิ่งเร็ว":step.kind==="strength"?"เวทขา":step.kind==="cardio"?"แอโรบิก":"เตรียมและฟื้นฟู")+'</div>'+
  '<h2>'+clean(step.title)+'</h2><p>'+clean(step.detail)+'</p>'+
+ (step.kind==='warmup'?warmupPanel(step):'')+
  '<div class="live-unit-count"><strong>'+step.done+'</strong><span>/ '+step.total+' '+(step.kind==="sprint"?"เที่ยว":step.kind==="strength"?"เซต":"ขั้นตอน")+'</span></div>'+
  '<div class="live-action-row"><button type="button" class="btn subtle" data-live="undo" '+(step.done===0?"disabled":"")+' aria-label="ย้อนกลับหนึ่งเที่ยว">− 1</button>'+
  '<button type="button" class="btn primary" data-live="mark" '+(step.done>=step.total?"disabled":"")+'>'+(step.done>=step.total?"ทำครบแล้ว ✓":step.kind==="sprint"?"เสร็จอีก 1 เที่ยว ✓":step.kind==="strength"?"เสร็จอีก 1 เซต ✓":"ทำขั้นตอนนี้แล้ว ✓")+'</button></div>'+
