@@ -1,4 +1,4 @@
-﻿import {test,expect} from '@playwright/test';
+import {test,expect} from '@playwright/test';
 
 test.beforeEach(async ({page})=>{
   await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
@@ -48,4 +48,25 @@ test('legacy plans retain progression and new plans pin an isolated prescription
   expect(result).toEqual([true,'w1-2',true,1,0,24]);
   await page.reload();
   expect(await page.evaluate(()=>[window.P100.activePlan().templateVersion,window.P100.history().length])).toEqual([1,1]);
+});
+
+import legacy from '../../scripts/catalog-v1.mjs';
+test('all v1 prescriptions match legacy data exactly',async({page})=>{
+  expect(await page.evaluate(()=>window.P100.templates.map(template=>({
+    template,sessions:window.P100.buildSessions(template.id)
+  })))).toEqual(legacy);
+});
+test('future plans do not appear completed or accept training writes',async({page})=>{
+  await page.evaluate(()=>{
+    const a=window.P100,p=a.activePlan();
+    p.templateVersion=99;
+    localStorage.setItem('project100m-v2:guest',JSON.stringify(a.state));
+  });
+  await page.reload();
+  await expect(page.locator('.training-hero h2')).toHaveText('ไม่รองรับแผนรุ่นนี้');
+  expect(await page.evaluate(()=>{
+    const a=window.P100;
+    try{a.recordSession('w1-1',{status:'completed'});return false}
+    catch{return a.activePlan().records.length===0}
+  })).toBe(true);
 });

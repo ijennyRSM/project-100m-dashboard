@@ -6,57 +6,2947 @@ const uid=()=>crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.ra
 const iso=()=>new Date().toISOString();
 const day=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const num=v=>v===""||v===null||v===undefined?null:Number.isFinite(Number(v))?Number(v):null;
-const templates=[
-{id:"sprint100",name:"100M — The Comeback",category:"Speed",blocks:12,description:"กลับมาวิ่ง 100 เมตรอย่างค่อยเป็นค่อยไป พร้อมเวทขาและ Easy Run",weeks:"12 training blocks",icon:"⚡"},
-{id:"run5k",name:"5K Foundation",category:"Running",blocks:8,description:"พัฒนาจาก Run–Walk สู่การวิ่ง 5 กม. แบบสบาย",weeks:"8 training blocks",icon:"↗"},
-{id:"strength",name:"Strength Foundation",category:"Strength",blocks:8,description:"สร้างพื้นฐานความแข็งแรงด้วยท่าหลักที่ทำได้ในยิม",weeks:"8 training blocks",icon:"▦"},
-{id:"wellness",name:"Active Wellness",category:"Wellness",blocks:6,description:"เดิน เคลื่อนไหว เวทเบา และฟื้นฟูร่างกาย",weeks:"6 training blocks",icon:"♡"}
+// Released snapshot. For provenance see scripts/catalog-v1.mjs.
+const released=[
+ {
+  "template": {
+   "id": "sprint100",
+   "name": "100M — The Comeback",
+   "category": "Speed",
+   "blocks": 12,
+   "description": "กลับมาวิ่ง 100 เมตรอย่างค่อยเป็นค่อยไป พร้อมเวทขาและ Easy Run",
+   "weeks": "12 training blocks",
+   "icon": "⚡"
+  },
+  "sessions": [
+   {
+    "key": "w1-1",
+    "block": 1,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 4 × 20m · 60–70% + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 20,
+      "effort": "60–70%"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w1-2",
+    "block": 1,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "15–20 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 15
+    },
+    "minutes": 15
+   },
+   {
+    "key": "w1-3",
+    "block": 1,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 2 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w1-4",
+    "block": 1,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "4 × 20m · 60–70%",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 20,
+      "effort": "60–70%"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w1-5",
+    "block": 1,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "20–25 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 20
+    },
+    "minutes": 20
+   },
+   {
+    "key": "w2-1",
+    "block": 2,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 5 × 20m · 65–75% + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 5,
+      "meters": 20,
+      "effort": "65–75%"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w2-2",
+    "block": 2,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "15–20 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 15
+    },
+    "minutes": 15
+   },
+   {
+    "key": "w2-3",
+    "block": 2,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 2 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w2-4",
+    "block": 2,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "4 × 20m · 70%",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 20,
+      "effort": "70%"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w2-5",
+    "block": 2,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "20–25 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 20
+    },
+    "minutes": 20
+   },
+   {
+    "key": "w3-1",
+    "block": 3,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 5 × 20m · 70–80% + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 5,
+      "meters": 20,
+      "effort": "70–80%"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w3-2",
+    "block": 3,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "20–25 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 20
+    },
+    "minutes": 20
+   },
+   {
+    "key": "w3-3",
+    "block": 3,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 2 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w3-4",
+    "block": 3,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "4 × 30m · 70–80%",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 30,
+      "effort": "70–80%"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w3-5",
+    "block": 3,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "25–30 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w4-1",
+    "block": 4,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 3 × 20m · เบา + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 3,
+      "meters": 20,
+      "effort": "เบา"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 1,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 1,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 1,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 1,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w4-2",
+    "block": 4,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "20–25 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 20
+    },
+    "minutes": 20
+   },
+   {
+    "key": "w4-3",
+    "block": 4,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 1 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 1,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 1,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 1,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 1,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w4-4",
+    "block": 4,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "3 × 20m · เบา",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 3,
+      "meters": 20,
+      "effort": "เบา"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w4-5",
+    "block": 4,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "25–30 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w5-1",
+    "block": 5,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 4 × 20m · 75–85% + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 20,
+      "effort": "75–85%"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w5-2",
+    "block": 5,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "25–30 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w5-3",
+    "block": 5,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 3 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w5-4",
+    "block": 5,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "4 × 30m · 75–85%",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 30,
+      "effort": "75–85%"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w5-5",
+    "block": 5,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "30–35 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w6-1",
+    "block": 6,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 5 × 20m · 80–85% + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 5,
+      "meters": 20,
+      "effort": "80–85%"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w6-2",
+    "block": 6,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "25–30 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w6-3",
+    "block": 6,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 3 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w6-4",
+    "block": 6,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "4 × 30m · 80–85%",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 30,
+      "effort": "80–85%"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w6-5",
+    "block": 6,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "30–35 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w7-1",
+    "block": 7,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 5 × 30m · 80–90% + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 5,
+      "meters": 30,
+      "effort": "80–90%"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w7-2",
+    "block": 7,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "25–30 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w7-3",
+    "block": 7,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 3 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w7-4",
+    "block": 7,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "4 × 40m · 80–90%",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 40,
+      "effort": "80–90%"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w7-5",
+    "block": 7,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "30–35 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w8-1",
+    "block": 8,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 3 × 20m · เบา + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 3,
+      "meters": 20,
+      "effort": "เบา"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 1,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 1,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 1,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 1,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w8-2",
+    "block": 8,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "25–30 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w8-3",
+    "block": 8,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 1 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 1,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 1,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 1,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 1,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w8-4",
+    "block": 8,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "3 × 30m · เบา",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 3,
+      "meters": 30,
+      "effort": "เบา"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w8-5",
+    "block": 8,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "30–35 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w9-1",
+    "block": 9,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 4 × 30m · 85–90% + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 30,
+      "effort": "85–90%"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w9-2",
+    "block": 9,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "30–35 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w9-3",
+    "block": 9,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 3 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w9-4",
+    "block": 9,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "3 × 50m · 85–90%",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 3,
+      "meters": 50,
+      "effort": "85–90%"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w9-5",
+    "block": 9,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "40–45 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 40
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w10-1",
+    "block": 10,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 4 × 30m · 90–95% + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 4,
+      "meters": 30,
+      "effort": "90–95%"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w10-2",
+    "block": 10,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "30–35 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w10-3",
+    "block": 10,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 3 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w10-4",
+    "block": 10,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "3 × 60m · 85–90%",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 3,
+      "meters": 60,
+      "effort": "85–90%"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w10-5",
+    "block": 10,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "40–45 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 40
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w11-1",
+    "block": 11,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 3 × 40m · 90–95% + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 3,
+      "meters": 40,
+      "effort": "90–95%"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w11-2",
+    "block": 11,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "30–35 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w11-3",
+    "block": 11,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 3 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w11-4",
+    "block": 11,
+    "slot": 4,
+    "title": "Sprint B",
+    "kind": "sprint",
+    "summary": "3 × 60m · 90–95%",
+    "details": "วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",
+    "exercises": {
+     "sprint": {
+      "reps": 3,
+      "meters": 60,
+      "effort": "90–95%"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w11-5",
+    "block": 11,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "40–45 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 40
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w12-1",
+    "block": 12,
+    "slot": 1,
+    "title": "Sprint A + Strength A",
+    "kind": "sprint",
+    "summary": "Sprint 3 × 20m · เบา + เวทขา",
+    "details": "วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",
+    "exercises": {
+     "sprint": {
+      "reps": 3,
+      "meters": 20,
+      "effort": "เบา"
+     },
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 1,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 1,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 1,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 1,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 55
+   },
+   {
+    "key": "w12-2",
+    "block": 12,
+    "slot": 2,
+    "title": "Easy Run",
+    "kind": "easy",
+    "summary": "30–35 นาที · พูดเป็นประโยคได้",
+    "details": "วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w12-3",
+    "block": 12,
+    "slot": 3,
+    "title": "Strength B",
+    "kind": "strength",
+    "summary": "เวทขา 1 เซต/ท่า",
+    "details": "น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 1,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 1,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 1,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 1,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w12-4",
+    "block": 12,
+    "slot": 4,
+    "title": "100M Time Trial",
+    "kind": "sprint",
+    "summary": "ทดสอบ 100m หากพร้อม",
+    "details": "ทดสอบได้เมื่อแข็งแรง ฟื้นตัวดี และไม่มีอาการเจ็บ; จับเวลาด้วยวิธีที่สม่ำเสมอ หากไม่พร้อมให้เลื่อน",
+    "exercises": {
+     "sprint": {
+      "reps": 1,
+      "meters": 100,
+      "effort": "ทดสอบเมื่อพร้อม"
+     }
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w12-5",
+    "block": 12,
+    "slot": 5,
+    "title": "Easy Run / Run–Walk",
+    "kind": "easy",
+    "summary": "40–45 นาที · สบาย",
+    "details": "ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",
+    "exercises": {
+     "duration": 40
+    },
+    "minutes": 40
+   }
+  ]
+ },
+ {
+  "template": {
+   "id": "run5k",
+   "name": "5K Foundation",
+   "category": "Running",
+   "blocks": 8,
+   "description": "พัฒนาจาก Run–Walk สู่การวิ่ง 5 กม. แบบสบาย",
+   "weeks": "8 training blocks",
+   "icon": "↗"
+  },
+  "sessions": [
+   {
+    "key": "w1-1",
+    "block": 1,
+    "slot": 1,
+    "title": "Run–Walk Foundation",
+    "kind": "easy",
+    "summary": "14 นาที",
+    "details": "วิ่งช้าสลับเดินได้; เน้นความสบายและความต่อเนื่อง",
+    "exercises": {
+     "duration": 14
+    },
+    "minutes": 14
+   },
+   {
+    "key": "w1-2",
+    "block": 1,
+    "slot": 2,
+    "title": "Strength & Mobility",
+    "kind": "strength",
+    "summary": "Squat / Bridge / Calf / Core",
+    "details": "เริ่ม 2 เซตต่อท่าและพักเมื่อจำเป็น",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w1-3",
+    "block": 1,
+    "slot": 3,
+    "title": "Long Easy Run",
+    "kind": "easy",
+    "summary": "20 นาที",
+    "details": "วิ่งช้าสม่ำเสมอหรือเดินสลับ ถ้าเหนื่อยผิดปกติให้ลดระยะ",
+    "exercises": {
+     "duration": 20
+    },
+    "minutes": 20
+   },
+   {
+    "key": "w2-1",
+    "block": 2,
+    "slot": 1,
+    "title": "Run–Walk Foundation",
+    "kind": "easy",
+    "summary": "17 นาที",
+    "details": "วิ่งช้าสลับเดินได้; เน้นความสบายและความต่อเนื่อง",
+    "exercises": {
+     "duration": 17
+    },
+    "minutes": 17
+   },
+   {
+    "key": "w2-2",
+    "block": 2,
+    "slot": 2,
+    "title": "Strength & Mobility",
+    "kind": "strength",
+    "summary": "Squat / Bridge / Calf / Core",
+    "details": "เริ่ม 2 เซตต่อท่าและพักเมื่อจำเป็น",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w2-3",
+    "block": 2,
+    "slot": 3,
+    "title": "Long Easy Run",
+    "kind": "easy",
+    "summary": "24 นาที",
+    "details": "วิ่งช้าสม่ำเสมอหรือเดินสลับ ถ้าเหนื่อยผิดปกติให้ลดระยะ",
+    "exercises": {
+     "duration": 24
+    },
+    "minutes": 24
+   },
+   {
+    "key": "w3-1",
+    "block": 3,
+    "slot": 1,
+    "title": "Run–Walk Foundation",
+    "kind": "easy",
+    "summary": "20 นาที",
+    "details": "วิ่งช้าสลับเดินได้; เน้นความสบายและความต่อเนื่อง",
+    "exercises": {
+     "duration": 20
+    },
+    "minutes": 20
+   },
+   {
+    "key": "w3-2",
+    "block": 3,
+    "slot": 2,
+    "title": "Strength & Mobility",
+    "kind": "strength",
+    "summary": "Squat / Bridge / Calf / Core",
+    "details": "เริ่ม 2 เซตต่อท่าและพักเมื่อจำเป็น",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w3-3",
+    "block": 3,
+    "slot": 3,
+    "title": "Long Easy Run",
+    "kind": "easy",
+    "summary": "28 นาที",
+    "details": "วิ่งช้าสม่ำเสมอหรือเดินสลับ ถ้าเหนื่อยผิดปกติให้ลดระยะ",
+    "exercises": {
+     "duration": 28
+    },
+    "minutes": 28
+   },
+   {
+    "key": "w4-1",
+    "block": 4,
+    "slot": 1,
+    "title": "Run–Walk Foundation",
+    "kind": "easy",
+    "summary": "23 นาที",
+    "details": "วิ่งช้าสลับเดินได้; เน้นความสบายและความต่อเนื่อง",
+    "exercises": {
+     "duration": 23
+    },
+    "minutes": 23
+   },
+   {
+    "key": "w4-2",
+    "block": 4,
+    "slot": 2,
+    "title": "Strength & Mobility",
+    "kind": "strength",
+    "summary": "Squat / Bridge / Calf / Core",
+    "details": "เริ่ม 2 เซตต่อท่าและพักเมื่อจำเป็น",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w4-3",
+    "block": 4,
+    "slot": 3,
+    "title": "Long Easy Run",
+    "kind": "easy",
+    "summary": "32 นาที",
+    "details": "วิ่งช้าสม่ำเสมอหรือเดินสลับ ถ้าเหนื่อยผิดปกติให้ลดระยะ",
+    "exercises": {
+     "duration": 32
+    },
+    "minutes": 32
+   },
+   {
+    "key": "w5-1",
+    "block": 5,
+    "slot": 1,
+    "title": "Run–Walk Foundation",
+    "kind": "easy",
+    "summary": "26 นาที",
+    "details": "วิ่งช้าสลับเดินได้; เน้นความสบายและความต่อเนื่อง",
+    "exercises": {
+     "duration": 26
+    },
+    "minutes": 26
+   },
+   {
+    "key": "w5-2",
+    "block": 5,
+    "slot": 2,
+    "title": "Strength & Mobility",
+    "kind": "strength",
+    "summary": "Squat / Bridge / Calf / Core",
+    "details": "เริ่ม 2 เซตต่อท่าและพักเมื่อจำเป็น",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w5-3",
+    "block": 5,
+    "slot": 3,
+    "title": "Long Easy Run",
+    "kind": "easy",
+    "summary": "36 นาที",
+    "details": "วิ่งช้าสม่ำเสมอหรือเดินสลับ ถ้าเหนื่อยผิดปกติให้ลดระยะ",
+    "exercises": {
+     "duration": 36
+    },
+    "minutes": 36
+   },
+   {
+    "key": "w6-1",
+    "block": 6,
+    "slot": 1,
+    "title": "Run–Walk Foundation",
+    "kind": "easy",
+    "summary": "29 นาที",
+    "details": "วิ่งช้าสลับเดินได้; เน้นความสบายและความต่อเนื่อง",
+    "exercises": {
+     "duration": 29
+    },
+    "minutes": 29
+   },
+   {
+    "key": "w6-2",
+    "block": 6,
+    "slot": 2,
+    "title": "Strength & Mobility",
+    "kind": "strength",
+    "summary": "Squat / Bridge / Calf / Core",
+    "details": "เริ่ม 2 เซตต่อท่าและพักเมื่อจำเป็น",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w6-3",
+    "block": 6,
+    "slot": 3,
+    "title": "Long Easy Run",
+    "kind": "easy",
+    "summary": "40 นาที",
+    "details": "วิ่งช้าสม่ำเสมอหรือเดินสลับ ถ้าเหนื่อยผิดปกติให้ลดระยะ",
+    "exercises": {
+     "duration": 40
+    },
+    "minutes": 40
+   },
+   {
+    "key": "w7-1",
+    "block": 7,
+    "slot": 1,
+    "title": "Run–Walk Foundation",
+    "kind": "easy",
+    "summary": "32 นาที",
+    "details": "วิ่งช้าสลับเดินได้; เน้นความสบายและความต่อเนื่อง",
+    "exercises": {
+     "duration": 32
+    },
+    "minutes": 32
+   },
+   {
+    "key": "w7-2",
+    "block": 7,
+    "slot": 2,
+    "title": "Strength & Mobility",
+    "kind": "strength",
+    "summary": "Squat / Bridge / Calf / Core",
+    "details": "เริ่ม 2 เซตต่อท่าและพักเมื่อจำเป็น",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w7-3",
+    "block": 7,
+    "slot": 3,
+    "title": "Long Easy Run",
+    "kind": "easy",
+    "summary": "44 นาที",
+    "details": "วิ่งช้าสม่ำเสมอหรือเดินสลับ ถ้าเหนื่อยผิดปกติให้ลดระยะ",
+    "exercises": {
+     "duration": 44
+    },
+    "minutes": 44
+   },
+   {
+    "key": "w8-1",
+    "block": 8,
+    "slot": 1,
+    "title": "Run–Walk Foundation",
+    "kind": "easy",
+    "summary": "35 นาที",
+    "details": "วิ่งช้าสลับเดินได้; เน้นความสบายและความต่อเนื่อง",
+    "exercises": {
+     "duration": 35
+    },
+    "minutes": 35
+   },
+   {
+    "key": "w8-2",
+    "block": 8,
+    "slot": 2,
+    "title": "Strength & Mobility",
+    "kind": "strength",
+    "summary": "Squat / Bridge / Calf / Core",
+    "details": "เริ่ม 2 เซตต่อท่าและพักเมื่อจำเป็น",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w8-3",
+    "block": 8,
+    "slot": 3,
+    "title": "Long Easy Run",
+    "kind": "easy",
+    "summary": "45 นาที",
+    "details": "วิ่งช้าสม่ำเสมอหรือเดินสลับ ถ้าเหนื่อยผิดปกติให้ลดระยะ",
+    "exercises": {
+     "duration": 45
+    },
+    "minutes": 45
+   }
+  ]
+ },
+ {
+  "template": {
+   "id": "strength",
+   "name": "Strength Foundation",
+   "category": "Strength",
+   "blocks": 8,
+   "description": "สร้างพื้นฐานความแข็งแรงด้วยท่าหลักที่ทำได้ในยิม",
+   "weeks": "8 training blocks",
+   "icon": "▦"
+  },
+  "sessions": [
+   {
+    "key": "w1-1",
+    "block": 1,
+    "slot": 1,
+    "title": "Full Body A",
+    "kind": "strength",
+    "summary": "Squat / Hinge / Calf / Core",
+    "details": "ใช้ท่าที่ควบคุมได้และเพิ่มน้ำหนักอย่างค่อยเป็นค่อยไป",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w1-2",
+    "block": 1,
+    "slot": 2,
+    "title": "Walk & Mobility",
+    "kind": "walk",
+    "summary": "เดิน 20–30 นาที",
+    "details": "วันฟื้นตัวแบบเคลื่อนไหว; ไม่จำเป็นต้องเดินเร็ว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w1-3",
+    "block": 1,
+    "slot": 3,
+    "title": "Full Body B",
+    "kind": "strength",
+    "summary": "Single-leg / Bridge / Hamstring / Core",
+    "details": "หยุดก่อนถึงภาวะหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w2-1",
+    "block": 2,
+    "slot": 1,
+    "title": "Full Body A",
+    "kind": "strength",
+    "summary": "Squat / Hinge / Calf / Core",
+    "details": "ใช้ท่าที่ควบคุมได้และเพิ่มน้ำหนักอย่างค่อยเป็นค่อยไป",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w2-2",
+    "block": 2,
+    "slot": 2,
+    "title": "Walk & Mobility",
+    "kind": "walk",
+    "summary": "เดิน 20–30 นาที",
+    "details": "วันฟื้นตัวแบบเคลื่อนไหว; ไม่จำเป็นต้องเดินเร็ว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w2-3",
+    "block": 2,
+    "slot": 3,
+    "title": "Full Body B",
+    "kind": "strength",
+    "summary": "Single-leg / Bridge / Hamstring / Core",
+    "details": "หยุดก่อนถึงภาวะหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w3-1",
+    "block": 3,
+    "slot": 1,
+    "title": "Full Body A",
+    "kind": "strength",
+    "summary": "Squat / Hinge / Calf / Core",
+    "details": "ใช้ท่าที่ควบคุมได้และเพิ่มน้ำหนักอย่างค่อยเป็นค่อยไป",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w3-2",
+    "block": 3,
+    "slot": 2,
+    "title": "Walk & Mobility",
+    "kind": "walk",
+    "summary": "เดิน 20–30 นาที",
+    "details": "วันฟื้นตัวแบบเคลื่อนไหว; ไม่จำเป็นต้องเดินเร็ว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w3-3",
+    "block": 3,
+    "slot": 3,
+    "title": "Full Body B",
+    "kind": "strength",
+    "summary": "Single-leg / Bridge / Hamstring / Core",
+    "details": "หยุดก่อนถึงภาวะหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w4-1",
+    "block": 4,
+    "slot": 1,
+    "title": "Full Body A",
+    "kind": "strength",
+    "summary": "Squat / Hinge / Calf / Core",
+    "details": "ใช้ท่าที่ควบคุมได้และเพิ่มน้ำหนักอย่างค่อยเป็นค่อยไป",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w4-2",
+    "block": 4,
+    "slot": 2,
+    "title": "Walk & Mobility",
+    "kind": "walk",
+    "summary": "เดิน 20–30 นาที",
+    "details": "วันฟื้นตัวแบบเคลื่อนไหว; ไม่จำเป็นต้องเดินเร็ว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w4-3",
+    "block": 4,
+    "slot": 3,
+    "title": "Full Body B",
+    "kind": "strength",
+    "summary": "Single-leg / Bridge / Hamstring / Core",
+    "details": "หยุดก่อนถึงภาวะหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w5-1",
+    "block": 5,
+    "slot": 1,
+    "title": "Full Body A",
+    "kind": "strength",
+    "summary": "Squat / Hinge / Calf / Core",
+    "details": "ใช้ท่าที่ควบคุมได้และเพิ่มน้ำหนักอย่างค่อยเป็นค่อยไป",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w5-2",
+    "block": 5,
+    "slot": 2,
+    "title": "Walk & Mobility",
+    "kind": "walk",
+    "summary": "เดิน 20–30 นาที",
+    "details": "วันฟื้นตัวแบบเคลื่อนไหว; ไม่จำเป็นต้องเดินเร็ว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w5-3",
+    "block": 5,
+    "slot": 3,
+    "title": "Full Body B",
+    "kind": "strength",
+    "summary": "Single-leg / Bridge / Hamstring / Core",
+    "details": "หยุดก่อนถึงภาวะหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w6-1",
+    "block": 6,
+    "slot": 1,
+    "title": "Full Body A",
+    "kind": "strength",
+    "summary": "Squat / Hinge / Calf / Core",
+    "details": "ใช้ท่าที่ควบคุมได้และเพิ่มน้ำหนักอย่างค่อยเป็นค่อยไป",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w6-2",
+    "block": 6,
+    "slot": 2,
+    "title": "Walk & Mobility",
+    "kind": "walk",
+    "summary": "เดิน 20–30 นาที",
+    "details": "วันฟื้นตัวแบบเคลื่อนไหว; ไม่จำเป็นต้องเดินเร็ว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w6-3",
+    "block": 6,
+    "slot": 3,
+    "title": "Full Body B",
+    "kind": "strength",
+    "summary": "Single-leg / Bridge / Hamstring / Core",
+    "details": "หยุดก่อนถึงภาวะหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w7-1",
+    "block": 7,
+    "slot": 1,
+    "title": "Full Body A",
+    "kind": "strength",
+    "summary": "Squat / Hinge / Calf / Core",
+    "details": "ใช้ท่าที่ควบคุมได้และเพิ่มน้ำหนักอย่างค่อยเป็นค่อยไป",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 3,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 3,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w7-2",
+    "block": 7,
+    "slot": 2,
+    "title": "Walk & Mobility",
+    "kind": "walk",
+    "summary": "เดิน 20–30 นาที",
+    "details": "วันฟื้นตัวแบบเคลื่อนไหว; ไม่จำเป็นต้องเดินเร็ว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w7-3",
+    "block": 7,
+    "slot": 3,
+    "title": "Full Body B",
+    "kind": "strength",
+    "summary": "Single-leg / Bridge / Hamstring / Core",
+    "details": "หยุดก่อนถึงภาวะหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 3,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 3,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 3,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 3,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w8-1",
+    "block": 8,
+    "slot": 1,
+    "title": "Full Body A",
+    "kind": "strength",
+    "summary": "Squat / Hinge / Calf / Core",
+    "details": "ใช้ท่าที่ควบคุมได้และเพิ่มน้ำหนักอย่างค่อยเป็นค่อยไป",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Goblet Squat",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Romanian Deadlift",
+       "sets": 2,
+       "reps": "8"
+      },
+      {
+       "name": "Calf Raise",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Plank",
+       "sets": 2,
+       "reps": "20–30 วินาที"
+      }
+     ]
+    },
+    "minutes": 45
+   },
+   {
+    "key": "w8-2",
+    "block": 8,
+    "slot": 2,
+    "title": "Walk & Mobility",
+    "kind": "walk",
+    "summary": "เดิน 20–30 นาที",
+    "details": "วันฟื้นตัวแบบเคลื่อนไหว; ไม่จำเป็นต้องเดินเร็ว",
+    "exercises": {
+     "duration": 25
+    },
+    "minutes": 25
+   },
+   {
+    "key": "w8-3",
+    "block": 8,
+    "slot": 3,
+    "title": "Full Body B",
+    "kind": "strength",
+    "summary": "Single-leg / Bridge / Hamstring / Core",
+    "details": "หยุดก่อนถึงภาวะหมดแรง",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 45
+   }
+  ]
+ },
+ {
+  "template": {
+   "id": "wellness",
+   "name": "Active Wellness",
+   "category": "Wellness",
+   "blocks": 6,
+   "description": "เดิน เคลื่อนไหว เวทเบา และฟื้นฟูร่างกาย",
+   "weeks": "6 training blocks",
+   "icon": "♡"
+  },
+  "sessions": [
+   {
+    "key": "w1-1",
+    "block": 1,
+    "slot": 1,
+    "title": "Active Walk",
+    "kind": "walk",
+    "summary": "เดิน 22 นาที",
+    "details": "รักษาความสบายและสังเกตการฟื้นตัว",
+    "exercises": {
+     "duration": 22
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w1-2",
+    "block": 1,
+    "slot": 2,
+    "title": "Mobility & Strength",
+    "kind": "strength",
+    "summary": "เวทเบา / ท่าขยับข้อต่อ",
+    "details": "ปรับตามความพร้อม ไม่ฝืนอาการเจ็บ",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w1-3",
+    "block": 1,
+    "slot": 3,
+    "title": "Easy Cardio",
+    "kind": "easy",
+    "summary": "20–35 นาที",
+    "details": "วิ่งช้า/เดิน/ปั่นตามสะดวก",
+    "exercises": {
+     "duration": 22
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w2-1",
+    "block": 2,
+    "slot": 1,
+    "title": "Active Walk",
+    "kind": "walk",
+    "summary": "เดิน 24 นาที",
+    "details": "รักษาความสบายและสังเกตการฟื้นตัว",
+    "exercises": {
+     "duration": 24
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w2-2",
+    "block": 2,
+    "slot": 2,
+    "title": "Mobility & Strength",
+    "kind": "strength",
+    "summary": "เวทเบา / ท่าขยับข้อต่อ",
+    "details": "ปรับตามความพร้อม ไม่ฝืนอาการเจ็บ",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w2-3",
+    "block": 2,
+    "slot": 3,
+    "title": "Easy Cardio",
+    "kind": "easy",
+    "summary": "20–35 นาที",
+    "details": "วิ่งช้า/เดิน/ปั่นตามสะดวก",
+    "exercises": {
+     "duration": 24
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w3-1",
+    "block": 3,
+    "slot": 1,
+    "title": "Active Walk",
+    "kind": "walk",
+    "summary": "เดิน 26 นาที",
+    "details": "รักษาความสบายและสังเกตการฟื้นตัว",
+    "exercises": {
+     "duration": 26
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w3-2",
+    "block": 3,
+    "slot": 2,
+    "title": "Mobility & Strength",
+    "kind": "strength",
+    "summary": "เวทเบา / ท่าขยับข้อต่อ",
+    "details": "ปรับตามความพร้อม ไม่ฝืนอาการเจ็บ",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w3-3",
+    "block": 3,
+    "slot": 3,
+    "title": "Easy Cardio",
+    "kind": "easy",
+    "summary": "20–35 นาที",
+    "details": "วิ่งช้า/เดิน/ปั่นตามสะดวก",
+    "exercises": {
+     "duration": 26
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w4-1",
+    "block": 4,
+    "slot": 1,
+    "title": "Active Walk",
+    "kind": "walk",
+    "summary": "เดิน 28 นาที",
+    "details": "รักษาความสบายและสังเกตการฟื้นตัว",
+    "exercises": {
+     "duration": 28
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w4-2",
+    "block": 4,
+    "slot": 2,
+    "title": "Mobility & Strength",
+    "kind": "strength",
+    "summary": "เวทเบา / ท่าขยับข้อต่อ",
+    "details": "ปรับตามความพร้อม ไม่ฝืนอาการเจ็บ",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w4-3",
+    "block": 4,
+    "slot": 3,
+    "title": "Easy Cardio",
+    "kind": "easy",
+    "summary": "20–35 นาที",
+    "details": "วิ่งช้า/เดิน/ปั่นตามสะดวก",
+    "exercises": {
+     "duration": 28
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w5-1",
+    "block": 5,
+    "slot": 1,
+    "title": "Active Walk",
+    "kind": "walk",
+    "summary": "เดิน 30 นาที",
+    "details": "รักษาความสบายและสังเกตการฟื้นตัว",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w5-2",
+    "block": 5,
+    "slot": 2,
+    "title": "Mobility & Strength",
+    "kind": "strength",
+    "summary": "เวทเบา / ท่าขยับข้อต่อ",
+    "details": "ปรับตามความพร้อม ไม่ฝืนอาการเจ็บ",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w5-3",
+    "block": 5,
+    "slot": 3,
+    "title": "Easy Cardio",
+    "kind": "easy",
+    "summary": "20–35 นาที",
+    "details": "วิ่งช้า/เดิน/ปั่นตามสะดวก",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w6-1",
+    "block": 6,
+    "slot": 1,
+    "title": "Active Walk",
+    "kind": "walk",
+    "summary": "เดิน 30 นาที",
+    "details": "รักษาความสบายและสังเกตการฟื้นตัว",
+    "exercises": {
+     "duration": 30
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w6-2",
+    "block": 6,
+    "slot": 2,
+    "title": "Mobility & Strength",
+    "kind": "strength",
+    "summary": "เวทเบา / ท่าขยับข้อต่อ",
+    "details": "ปรับตามความพร้อม ไม่ฝืนอาการเจ็บ",
+    "exercises": {
+     "strength": [
+      {
+       "name": "Split Squat",
+       "sets": 2,
+       "reps": "8/ข้าง"
+      },
+      {
+       "name": "Glute Bridge",
+       "sets": 2,
+       "reps": "12"
+      },
+      {
+       "name": "Hamstring Curl",
+       "sets": 2,
+       "reps": "10"
+      },
+      {
+       "name": "Side Plank",
+       "sets": 2,
+       "reps": "20 วินาที/ข้าง"
+      }
+     ]
+    },
+    "minutes": 30
+   },
+   {
+    "key": "w6-3",
+    "block": 6,
+    "slot": 3,
+    "title": "Easy Cardio",
+    "kind": "easy",
+    "summary": "20–35 นาที",
+    "details": "วิ่งช้า/เดิน/ปั่นตามสะดวก",
+    "exercises": {
+     "duration": 32
+    },
+    "minutes": 30
+   }
+  ]
+ }
 ];
-const sA=[[4,20,"60–70%"],[5,20,"65–75%"],[5,20,"70–80%"],[3,20,"เบา"],[4,20,"75–85%"],[5,20,"80–85%"],[5,30,"80–90%"],[3,20,"เบา"],[4,30,"85–90%"],[4,30,"90–95%"],[3,40,"90–95%"],[3,20,"เบา"]];
-const sB=[[4,20,"60–70%"],[4,20,"70%"],[4,30,"70–80%"],[3,20,"เบา"],[4,30,"75–85%"],[4,30,"80–85%"],[4,40,"80–90%"],[3,30,"เบา"],[3,50,"85–90%"],[3,60,"85–90%"],[3,60,"90–95%"],[1,100,"ทดสอบเมื่อพร้อม"]];
-const strengthA=[{name:"Goblet Squat",sets:2,reps:"8"},{name:"Romanian Deadlift",sets:2,reps:"8"},{name:"Calf Raise",sets:2,reps:"12"},{name:"Plank",sets:2,reps:"20–30 วินาที"}];
-const strengthB=[{name:"Split Squat",sets:2,reps:"8/ข้าง"},{name:"Glute Bridge",sets:2,reps:"12"},{name:"Hamstring Curl",sets:2,reps:"10"},{name:"Side Plank",sets:2,reps:"20 วินาที/ข้าง"}];
-function workout(key,block,slot,title,kind,summary,details,exercises,minutes){
-return {key,block,slot,title,kind,summary,details,exercises:exercises||[],minutes:minutes||30};
-}
-function buildV1(templateId){
-const t=templates.find(x=>x.id===templateId);if(!t)return[];
-const result=[];
-for(let w=1;w<=t.blocks;w++){
-if(templateId==="sprint100"){
-const a=sA[w-1],b=sB[w-1],rest=w===4||w===8;
-const low=w<3?15:w<5?20:w<7?25:w<9?25:30;
-const long=w<3?20:w<5?25:w<7?30:w<9?30:40;
-const strengthSets=rest||w===12?1:w<5?2:3;
-const sa=strengthA.map(x=>({...x,sets:strengthSets}));
-const sb=strengthB.map(x=>({...x,sets:strengthSets}));
-result.push(workout("w"+w+"-1",w,1,"Sprint A + Strength A","sprint","Sprint "+a[0]+" × "+a[1]+"m · "+a[2]+" + เวทขา","วอร์มอัพ 15–20 นาที, A-March/A-Skip, ฝึกเร่งจากท่ายืน; พักเต็ม 2–3 นาที/เที่ยว ก่อนเวทขา",{sprint:{reps:a[0],meters:a[1],effort:a[2]},strength:sa},55));
-result.push(workout("w"+w+"-2",w,2,"Easy Run","easy",low+"–"+(low+5)+" นาที · พูดเป็นประโยคได้","วิ่งช้า หรือสลับวิ่ง–เดินได้ตามการฟื้นตัว หลีกเลี่ยงการฝืนเพซ",{duration:low},low));
-result.push(workout("w"+w+"-3",w,3,"Strength B","strength","เวทขา "+strengthSets+" เซต/ท่า","น้ำหนักปานกลาง เหลือแรงประมาณ 2–3 ครั้งต่อเซต; ไม่เล่นจนหมดแรง",{strength:sb},40));
-result.push(workout("w"+w+"-4",w,4,w===12?"100M Time Trial":"Sprint B","sprint",w===12?"ทดสอบ 100m หากพร้อม":b[0]+" × "+b[1]+"m · "+b[2],w===12?"ทดสอบได้เมื่อแข็งแรง ฟื้นตัวดี และไม่มีอาการเจ็บ; จับเวลาด้วยวิธีที่สม่ำเสมอ หากไม่พร้อมให้เลื่อน":"วอร์มอัพ 15–20 นาที; เริ่มจากท่ายืน ไม่ต้องใช้รองเท้าตะปู; พัก 2–6 นาทีหรือจนฟื้นตัว",{sprint:{reps:b[0],meters:b[1],effort:b[2]}},40));
-result.push(workout("w"+w+"-5",w,5,"Easy Run / Run–Walk","easy",long+"–"+(long+5)+" นาที · สบาย","ออกกำลังระดับที่ยังสนทนาได้ ถ้าไม่พร้อมให้ลดเวลา หรือเลือกเดินฟื้นตัว",{duration:long},long));
-}else if(templateId==="run5k"){
-let a=Math.min(35,14+(w-1)*3),b=Math.min(45,20+(w-1)*4);
-result.push(workout("w"+w+"-1",w,1,"Run–Walk Foundation","easy",a+" นาที","วิ่งช้าสลับเดินได้; เน้นความสบายและความต่อเนื่อง",{duration:a},a));
-result.push(workout("w"+w+"-2",w,2,"Strength & Mobility","strength","Squat / Bridge / Calf / Core","เริ่ม 2 เซตต่อท่าและพักเมื่อจำเป็น",{strength:strengthA.map(x=>({...x,sets:2}))},30));
-result.push(workout("w"+w+"-3",w,3,"Long Easy Run","easy",b+" นาที","วิ่งช้าสม่ำเสมอหรือเดินสลับ ถ้าเหนื่อยผิดปกติให้ลดระยะ",{duration:b},b));
-}else if(templateId==="strength"){
-const sets=w<=2?2:w===8?2:3;
-result.push(workout("w"+w+"-1",w,1,"Full Body A","strength","Squat / Hinge / Calf / Core","ใช้ท่าที่ควบคุมได้และเพิ่มน้ำหนักอย่างค่อยเป็นค่อยไป",{strength:strengthA.map(x=>({...x,sets}))},45));
-result.push(workout("w"+w+"-2",w,2,"Walk & Mobility","walk","เดิน 20–30 นาที","วันฟื้นตัวแบบเคลื่อนไหว; ไม่จำเป็นต้องเดินเร็ว",{duration:25},25));
-result.push(workout("w"+w+"-3",w,3,"Full Body B","strength","Single-leg / Bridge / Hamstring / Core","หยุดก่อนถึงภาวะหมดแรง",{strength:strengthB.map(x=>({...x,sets}))},45));
-}else{
-result.push(workout("w"+w+"-1",w,1,"Active Walk","walk","เดิน "+(20+Math.min(10,w*2))+" นาที","รักษาความสบายและสังเกตการฟื้นตัว",{duration:20+Math.min(10,w*2)},30));
-result.push(workout("w"+w+"-2",w,2,"Mobility & Strength","strength","เวทเบา / ท่าขยับข้อต่อ","ปรับตามความพร้อม ไม่ฝืนอาการเจ็บ",{strength:strengthB.map(x=>({...x,sets:2}))},30));
-result.push(workout("w"+w+"-3",w,3,"Easy Cardio","easy","20–35 นาที","วิ่งช้า/เดิน/ปั่นตามสะดวก",{duration:20+Math.min(15,w*2)},30));
-}
-}return result;
-}
+const templates=released.map(x=>({...x.template}));
 // Append versions, never edit a released builder. Legacy plans resolve to v1.
-const catalog=new Map(templates.map(t=>[t.id,new Map([[1,{
-  template:Object.freeze({...t}),sessions:JSON.stringify(buildV1(t.id))
+const catalog=new Map(released.map(({template:t,sessions})=>[t.id,new Map([[1,{
+  template:Object.freeze({...t}),sessions:JSON.stringify(sessions)
 }]])]));
-const currentVersion=id=>catalog.get(id)?.size;
+const currentVersion=id=>Math.max(...(catalog.get(id)?.keys()??[1]));
 function prescription(plan){
   return catalog.get(plan.templateId)?.get(plan.templateVersion??1);
 }
@@ -78,7 +2968,7 @@ function profile(){return state.profiles.find(x=>x.id===state.activeProfileId)||
 function activePlan(){const p=profile();return p&&p.plans.find(x=>x.id===p.activePlanId)}
 function planTemplate(pl){return pl?(prescription(pl)?.template??{name:"ไม่รองรับแผนรุ่นนี้",blocks:0}):null}
 function marked(plan){const m=new Map();if(plan)for(const r of plan.records||[])m.set(r.key,r);return m}
-function planOverview(plan){if(!plan)return null;const ss=sessionsFor(plan),m=marked(plan),completed=ss.filter(s=>m.get(s.key)?.status==="completed").length,skipped=ss.filter(s=>m.get(s.key)?.status==="skipped").length,next=ss.find(s=>!["completed","skipped"].includes(m.get(s.key)?.status));return {sessions:ss,completed,skipped,total:ss.length,next,percent:ss.length?Math.round((completed+skipped)/ss.length*100):0,adherence:(completed+skipped)?Math.round(completed/(completed+skipped)*100):0,marked:m}}
+function planOverview(plan){if(!plan)return null;const ss=sessionsFor(plan),m=marked(plan),completed=ss.filter(s=>m.get(s.key)?.status==="completed").length,skipped=ss.filter(s=>m.get(s.key)?.status==="skipped").length,next=ss.find(s=>!["completed","skipped"].includes(m.get(s.key)?.status));return {unsupported:!prescription(plan),sessions:ss,completed,skipped,total:ss.length,next,percent:ss.length?Math.round((completed+skipped)/ss.length*100):0,adherence:(completed+skipped)?Math.round(completed/(completed+skipped)*100):0,marked:m}}
 function sessionByKey(key){const p=activePlan();return p?sessionsFor(p).find(s=>s.key===key):null}
 function startPlan(templateId){if(!templates.some(x=>x.id===templateId))throw Error("Unknown template");const p=profile(),newPlan={id:uid(),templateId,templateVersion:currentVersion(templateId),startedAt:iso(),records:[]};p.plans.push(newPlan);p.activePlanId=newPlan.id;store();return newPlan}
 function selectPlan(planId){const p=profile();if(!p.plans.some(x=>x.id===planId))return;p.activePlanId=planId;store()}
