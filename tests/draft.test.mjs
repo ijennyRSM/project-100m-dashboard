@@ -78,3 +78,9 @@ test('reject sparse warmups and inherited assessment fields',()=>{
   assert.equal(preview(p,{},inherited).action,'review');
   assert.deepEqual(preview(p,Object.create({sprintExperience:'experienced'}),clean).warmupCandidates,['General warm-up']);
 });
+
+test('draft clarification flags agree with the visible exercise glossary',async()=>{
+  const {default:{cards}}=await import('../warmupcards.js');
+  const pending=items=>items.filter(x=>x.needsCoachClarification).map(x=>x.name).sort();
+  assert.deepEqual(pending(warmups),pending(cards));
+});

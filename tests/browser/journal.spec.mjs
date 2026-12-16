@@ -124,3 +124,21 @@ test('calendar detail links use the current profile and never persist the select
   await expect(page.locator('.training-month')).toHaveCount(0);
   await expect(page.locator('#journal-day a')).toHaveCount(0);
 });
+
+test('dark calendar remains readable at narrow and wide breakpoints',async({page},info)=>{
+  await page.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});
+  await openJournal(page,()=>{});
+  await page.locator('#theme-mode').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.locator('.trained').click();
+  for(const width of [320,390,768,1050,1360]){
+    await page.setViewportSize({width,height:920});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width)).toBeTruthy();
+    const month=page.locator('.training-month');
+    await expect(month.locator('#journal-day a')).toHaveCount(2);
+    if(process.env.OUT && width===(info.project.name.endsWith('mobile')?320:1360)){
+      await month.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await month.screenshot({scale:'css',path:process.env.OUT+'/day-'+info.project.name+'.png'});
+    }
+  }
+});
