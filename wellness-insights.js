@@ -26,13 +26,33 @@ function sleepAnalysis(){
   consistency:bedtime.length>=5?med(bedtime.map(x=>Math.abs(x-m))):null,bedtimeCount:bedtime.length,
   rhrNow:num(rhr[0]?.rhr),rhrBase,hrvNow:num(hrv[0]?.hrv),hrvBase,flags};
 }
+function sleepWeek(){
+ const {recent,prior,current,previous}=window.P100sleeptrend.calendar(A.profile().recovery||[],A.day());
+ const target=goal(),scale=Math.ceil(Math.max(target,...current.map(x=>x.hours||0)))+1;
+ const label=d=>d.slice(8)+'/'+d.slice(5,7);
+ const summary=x=>x.days?fmt(x.average)+' ชม. · '+x.days+'/7 คืน':'ไม่มีข้อมูล';
+ const conflicted=[...previous,...current].filter(d=>d.conflict).map(d=>label(d.date));
+ const met=current.filter(d=>d.hours>=target).length;
+ return `<article class="panel sleep-week">
+ <span class="eyebrow">SLEEP · ${label(current[0].date)} – ${label(current[6].date)}</span>
+ <h2>การนอน 7 วันล่าสุด</h2>
+ <div class="night-stats"><div>เฉลี่ยต่อคืน<strong>${summary(recent)}</strong></div>
+ <div>7 วันก่อนหน้า<strong>${summary(prior)}</strong></div></div>
+ <ol style="--target:${target/scale*100}%">${current.map(d=>`<li aria-label="${d.date} · ${d.hours===null?'ไม่มีข้อมูล':fmt(d.hours)+' ชั่วโมง'}">
+ <span>${fmt(d.hours)}</span>
+ <div class="night-track"><i style="height:${(d.hours||0)/scale*100}%" class="${d.hours>=target?'met':''}"></i></div>
+ <time datetime="${d.date}">${label(d.date)}</time></li>`).join('')}</ol>
+ <p>เส้นประคือเป้าหมาย ${fmt(target)} ชม.${recent.days?' · ถึงเป้า '+met+' จาก '+recent.days+' คืน':''}</p>
+ <small>— ไม่นับคืนที่ไม่มีข้อมูลในค่าเฉลี่ย${conflicted.length?'<br>ข้อมูลซ้ำที่เวลาไม่ตรงกัน '+conflicted.join(', '):''}</small>
+ </article>`;
+}
 function sleepView(){
  const x=sleepAnalysis(),p=x.last;
  if(!p)return '<article class="panel sleep-empty"><div class="sleep-moon">☾</div><h2>ยังไม่มีข้อมูลการนอน</h2><p>นำเข้าไฟล์ Apple Health ที่หน้า <b>บัญชี</b> หรือกรอกชั่วโมงนอนใน Recovery เพื่อเริ่มติดตามแนวโน้ม</p><button type="button" class="btn secondary" data-page="settings">นำเข้าข้อมูล Apple Health</button></article>';
  const values=x.stages||{},arr=[["core","Core / หลับตื้น","#b8ceb0"],["deep","Deep / หลับลึก","#558a76"],["rem","REM","#9aadd7"],["unspecified","ไม่ระบุระยะ","#d9ddd5"]];
  const total=arr.reduce((sum,[k])=>sum+(num(values[k])||0),0);
- return '<article class="panel sleep-card"><div class="sleep-title"><div><span class="eyebrow">SLEEP INSIGHTS · BETA</span><h2>เมื่อคืนคุณนอนเป็นอย่างไร?</h2><p>ข้อมูลล่าสุด: '+esc(p.date)+' · '+esc(p.source||"บันทึกส่วนตัว")+'</p></div><div class="sleep-score"><strong>'+fmt(x.percent,0)+'%</strong><small>ของเป้าหมาย</small></div></div>'+
- '<div class="sleep-hero"><div><small>เวลานอนรวม</small><strong>'+fmt(x.hours)+' <span>ชม.</span></strong></div><div><small>เป้าหมาย</small><strong>'+fmt(x.goal)+' <span>ชม.</span></strong></div><div><small>เฉลี่ย 7 คืน</small><strong>'+fmt(x.average7)+' <span>ชม.</span></strong></div></div>'+
+ return '<article class="panel sleep-card"><div class="sleep-title"><div><span class="eyebrow">SLEEP INSIGHTS · BETA</span><h2>คืนล่าสุดที่บันทึก</h2><p>ข้อมูลล่าสุด: '+esc(p.date)+' · '+esc(p.source||"บันทึกส่วนตัว")+'</p></div><div class="sleep-score"><strong>'+fmt(x.percent,0)+'%</strong><small>ของเป้าหมาย</small></div></div>'+
+ '<div class="sleep-hero"><div><small>เวลานอนรวม</small><strong>'+fmt(x.hours)+' <span>ชม.</span></strong></div><div><small>เป้าหมาย</small><strong>'+fmt(x.goal)+' <span>ชม.</span></strong></div><div><small>เฉลี่ย ' + Math.min(x.count,7) + ' คืนที่บันทึก</small><strong>'+fmt(x.average7)+' <span>ชม.</span></strong></div></div>'+
  (total>0?'<div class="sleep-stages"><div class="row space"><b>ช่วงการนอนจาก Apple Watch</b><small>ข้อมูลระยะการนอน '+(x.coverage??"—")+'%</small></div>'+
  '<div class="sleep-stage-strip">'+arr.filter(([k])=>(num(values[k])||0)>0).map(([k,label,color])=>'<span style="background:'+color+';width:'+Math.max(.5,values[k]/total*100)+'%" title="'+esc(label)+'"></span>').join("")+'</div>'+
  '<div class="sleep-stage-legend">'+arr.filter(([k])=>(num(values[k])||0)>0).map(([k,label,color])=>'<span><i style="background:'+color+'"></i>'+label+' <b>'+fmt(values[k])+' ชม.</b></span>').join("")+'</div></div>':
@@ -42,7 +62,7 @@ function sleepView(){
 function bullets(){
  const x=sleepAnalysis(),items=[],next=A.planOverview(A.activePlan())?.next,last=A.history()[0];
  if(!x.count)items.push({tone:"neutral",title:"เริ่มจากข้อมูลพื้นฐาน",body:"ยังไม่มีคืนที่บันทึกเวลานอน นำเข้าจาก Apple Health หรือบันทึกเองก่อน จะไม่คาดเดาคะแนนหรือแนวโน้ม"});
- else if(x.hours<x.goal-1)items.push({tone:"caution",title:"เมื่อคืนพักผ่อนน้อยกว่าเป้าหมาย",body:"นอน "+fmt(x.hours)+" ชั่วโมง เทียบกับเป้าหมาย "+fmt(x.goal)+" ชั่วโมง หากจะซ้อม Sprint หนัก ควรประเมินความพร้อมและอาจลดความหนัก"});
+ else if(x.hours<x.goal-1)items.push({tone:"caution",title:"คืนล่าสุดที่บันทึกนอนน้อยกว่าเป้าหมาย",body:"นอน "+fmt(x.hours)+" ชั่วโมง เทียบกับเป้าหมาย "+fmt(x.goal)+" ชั่วโมง หากจะซ้อม Sprint หนัก ควรประเมินความพร้อมและอาจลดความหนัก"});
  else items.push({tone:"positive",title:"ข้อมูลการนอนคืนล่าสุด",body:"นอน "+fmt(x.hours)+" ชั่วโมง "+(x.baseline===null?"ยังมีข้อมูลไม่พอเปรียบเทียบ":(x.hours>=x.baseline?"สูง":"ต่ำ")+"กว่าค่ากลางก่อนหน้าประมาณ "+fmt(Math.abs(x.hours-x.baseline))+" ชั่วโมง")});
  if(x.consistency!==null)items.push({tone:"neutral",title:"ความสม่ำเสมอของเวลาเข้านอน",body:"เวลาเข้านอนคลาดเคลื่อนจากค่ากลางประมาณ "+Math.round(x.consistency)+" นาที จาก "+x.bedtimeCount+" คืน"});
  if(x.rhrNow!==null&&x.hrvNow!==null&&x.rhrBase!==null&&x.hrvBase!==null)items.push({tone:"neutral",title:"แนวโน้มหัวใจและการฟื้นตัว",body:"RHR ล่าสุด "+fmt(x.rhrNow,0)+" bpm เทียบค่ากลาง "+fmt(x.rhrBase,0)+" และ HRV "+fmt(x.hrvNow,0)+" ms เทียบค่ากลาง "+fmt(x.hrvBase,0)+" ms ค่านี้ผันแปรได้จากหลายปัจจัย"});
@@ -58,5 +78,5 @@ function coachView(){
  '<div class="coach-insight-list">'+list.map((i,n)=>'<article class="coach-insight '+i.tone+'"><span class="coach-insight-index">'+String(n+1).padStart(2,"0")+'</span><div><h3>'+esc(i.title)+'</h3><p>'+esc(i.body)+'</p></div></article>').join("")+'</div>'+
  '<div class="panel coach-actions"><h2>อยากให้โค้ชช่วยดูละเอียดกว่านี้?</h2><p>ส่งออกรายงานแล้วนำไปให้ ChatGPT หรือโค้ชวิเคราะห์เพิ่มเติม คุณเลือกเองว่าจะแชร์ข้อมูลใด</p><button class="btn primary" data-action="downloadReport">ส่งออกรายงานสำหรับ Coach</button><p class="help">ไม่มีการส่งข้อมูลสุขภาพให้บริการ AI โดยอัตโนมัติ</p></div>';
 }
-window.P100Insights={sleepAnalysis,sleepView,coachView,bullets};
+window.P100Insights={sleepAnalysis,sleepWeek,sleepView,coachView,bullets};
 })();

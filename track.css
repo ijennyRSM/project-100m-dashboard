@@ -107,3 +107,18 @@
 #journal-day strong{font-size:14px;overflow-wrap:anywhere}
 #journal-day small{flex-shrink:0}
 #journal-day a:hover strong{text-decoration:underline}
+
+.sleep-week{font-variant-numeric:tabular-nums;color:var(--text)}
+.sleep-week h2{margin:4px 0 16px}
+.night-stats{display:flex;gap:12px 32px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.night-stats strong{display:block;font-size:clamp(15px,2vw,20px);color:var(--text)}
+.sleep-week ol{display:grid;grid-template-columns:repeat(7,1fr);list-style:none;padding:0;margin:20px 0 12px}
+.sleep-week li{min-width:0;text-align:center;font-size:clamp(11px,2vw,14px);font-weight:700}
+.sleep-week time{color:var(--muted);font-weight:500}
+.night-track{height:110px;position:relative;display:flex;justify-content:center;align-items:flex-end;margin:6px 0;background:linear-gradient(to right,transparent 27%,var(--mint) 27% 73%,transparent 73%);border-bottom:1px solid var(--line)}
+.night-track::after{content:"";position:absolute;width:100%;bottom:var(--target);border-bottom:2px dashed var(--text)}
+.night-track i{width:46%;background:#638199;border-radius:5px 5px 0 0}
+.night-track .met{background:#137450}
+[data-theme=dark] .night-track .met{background:#93db86}
+.sleep-week p{font-size:14px;margin:0 0 4px}
+.sleep-week small{color:var(--muted);font-size:13px}

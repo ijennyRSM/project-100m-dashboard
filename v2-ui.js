@@ -139,6 +139,7 @@ return '<div class="page-head"><small class="eyebrow">YOUR PROGRESS</small><h1>�
 }
 function recovery(){const p=A.profile(),rows=p.recovery||[],latest=rows[0];return '<div class="page-head"><small class="eyebrow">RECOVERY</small><h1>สุขภาพและการพักฟื้น</h1><p>ติดตามการนอน หัวใจขณะพัก ความล้า และอาการกล้ามเนื้อ ไม่ใช้ตัวเลขเหล่านี้วินิจฉัยโรค</p></div>'+
 '<div class="stats">'+stat("SLEEP",latest&&latest.sleep!==null?f(latest.sleep,1)+" h":"—","ล่าสุด")+stat("RESTING HR",latest&&latest.rhr!==null?f(latest.rhr,0)+" bpm":"—","ล่าสุด")+stat("HRV (SDNN)",latest&&latest.hrv!==null?f(latest.hrv,0)+" ms":"—","เทียบแนวโน้มรายบุคคล")+'</div>'+
+(window.P100Insights?.sleepWeek?.()||"")+
 (window.P100Insights?.sleepView()||"")+
 '<div class="panel"><h2>Resting HR Trend</h2>'+trendChart(rows,"rhr"," bpm",0)+'</div>'+
 '<div class="panel"><h2>Sleep Trend</h2>'+trendChart(rows,"sleep"," h",1)+'</div>'+
