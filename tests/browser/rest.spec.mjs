@@ -41,9 +41,14 @@ test('individual timings persist through undo reload and partial finish', async(
  await page.reload();
  await page.locator('[data-action=resumeLive]').first().click();
  await expect(page.locator('.rep-list')).toContainText('5.24 s');
- await page.evaluate(()=>window.P100Live.finish());
+ await page.locator('#liveNotes').fill('Synthetic track note');
+ await page.locator('[data-live=extendrest]').click();
+ await expect(page.locator('#liveNotes')).toHaveValue('Synthetic track note');
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('[data-live=finish]').click();
  await page.goto('/#history');
  await page.locator('.activity-row').filter({hasText:'Sprint A'}).first().click();
  await expect(page.locator('.rep-list')).toContainText('5.24 s');
  await expect(page.locator('.rep-list')).not.toContainText('GPS');
+ await expect(page.locator('.activity-notes').first()).toContainText('Synthetic track note');
 });

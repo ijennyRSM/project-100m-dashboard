@@ -189,6 +189,7 @@ else if(a==="importLegacy"){const ok=A.importLegacy(true);info(ok?"ดึงข�
 else if(a==="signOut"){await A.signOut();show("home")}
 }catch(e){alert(e.message||String(e))}}
 function handleLive(el){
+ const pending=["liveNotes","liveRpe","repSeconds","repMethod"].map(id=>[id,document.getElementById(id)?.value]);
  const L=window.P100Live;if(!L)return;
  const action=el.dataset.live;
  try{
@@ -212,9 +213,15 @@ function handleLive(el){
     if(!full&&!confirm("ยังทำไม่ครบทุกขั้นตอน ระบบจะบันทึกเป็น Partial และไม่ข้าม Session นี้ ต้องการบันทึกหรือไม่?"))return;
     const rpe=document.getElementById("liveRpe")?.value||"";
     if(rpe&&(!Number.isInteger(Number(rpe))||Number(rpe)<1||Number(rpe)>10)){alert("RPE ต้องเป็นตัวเลข 1–10");return}
-    const summary=L.finish(rpe);show("home");info(summary.complete?"เยี่ยมเลย! บันทึกสำเร็จ และ Session ถัดไปรอคุณอยู่":"บันทึกการฝึกบางส่วนแล้ว Session เดิมยังรอให้กลับมาทำต่อ");
+    const summary=L.finish(rpe,document.getElementById("liveNotes")?.value||"");show("home");info(summary.complete?"เยี่ยมเลย! บันทึกสำเร็จ และ Session ถัดไปรอคุณอยู่":"บันทึกการฝึกบางส่วนแล้ว Session เดิมยังรอให้กลับมาทำต่อ");
   }
  }catch(e){alert(e.message||String(e))}
+ finally{
+   if(L.get())for(const [id,value] of pending){
+     const input=document.getElementById(id);
+     if(input&&value!==undefined&&(!id.startsWith("rep")||["rest","extendrest","skiprest","pause"].includes(action)))input.value=value;
+   }
+ }
 }
 app.addEventListener("click",e=>{const el=e.target.closest("[data-page],[data-action],[data-mode],[data-block],[data-rpe],[data-live]");if(!el)return;if(el.dataset.live){handleLive(el);return}if(el.dataset.page){show(el.dataset.page);return}if(el.dataset.mode){captureWorkout();mode=el.dataset.mode;render();return}if(el.dataset.rpe){const f=document.getElementById("workoutForm");const inp=f?.elements.namedItem("rpe");if(inp){inp.value=el.dataset.rpe;app.querySelectorAll("[data-rpe]").forEach(x=>x.setAttribute("aria-pressed",String(x===el)))}return}if(el.dataset.block){chosenBlock=Number(el.dataset.block);render();return}if(el.dataset.action)void handleAction(el)});
 app.addEventListener("change",e=>{if(e.target.dataset.activityFilter){const field=e.target.dataset.activityFilter;window.P100Platform.setFilters({[field]:e.target.value,limit:30});render();document.querySelector('[data-activity-filter="'+field+'"]')?.focus();return}if(e.target.id==="healthFileV2"){const file=e.target.files?.[0];if(!file)return;const input=e.target,days=document.getElementById("healthDaysV2")?.value||90;const status=document.getElementById("healthImportStatus");if(A.cloudUser&&!confirm("ข้อมูลที่นำเข้าจาก Apple Health จะเก็บในโปรไฟล์และซิงก์ไปยัง Supabase ของคุณ ต้องการทำต่อไหม?")){input.value="";return}input.disabled=true;if(status)status.textContent="กำลังอ่าน "+(file.name||"ไฟล์")+" ("+Math.round(file.size/1048576)+" MB) แบบสตรีม อาจใช้เวลาสักครู่ โปรดเปิดหน้านี้ไว้...";A.importAppleHealth(file,days,pct=>{const el=document.getElementById("healthImportStatus");if(el)el.textContent="กำลังนำเข้า "+pct+"%"}).then(res=>{info("นำเข้า Apple Health สำเร็จ · ประมวลผล XML "+res.processedMB+" MB · Workout ใหม่ "+res.workouts+" รายการ · ข้อมูลพักฟื้น "+res.recoveryDays+" วัน")}).catch(err=>{const el=document.getElementById("healthImportStatus");if(el)el.textContent="นำเข้าไม่สำเร็จ: "+err.message;else alert(err.message)}).finally(()=>{input.disabled=false;input.value=""});return}
