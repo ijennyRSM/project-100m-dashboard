@@ -106,10 +106,27 @@ function togglePause(){
 function skipRest(){const l=get();if(l){clearRest(l);touch(l)}}
 function setRest(seconds){const l=get();if(!l)return;if(seconds)beginRest(l,Math.max(5,Math.min(seconds,600)));else clearRest(l);touch(l)}
 function cancel(){const l=get();if(!l)return;A.profile().activeLive=null;A.store()}
+function progressText(l){
+ const finished=l.steps.filter(step=>step.done>=step.total).length;
+ const parts=['ทำครบ '+finished+'/'+l.steps.length+' ขั้นตอน'];
+ const sprint=l.steps.find(step=>step.kind==='sprint');
+ if(sprint){
+   parts.push('วิ่ง '+sprint.done+'/'+sprint.total+' เที่ยว');
+   const timed=repList(sprint.timings)?sprint.timings.length:0;
+   parts.push('จับเวลา '+timed+' เที่ยว');
+ }
+ const strength=l.steps.filter(step=>step.kind==='strength');
+ if(strength.length){
+   const sum=key=>strength.reduce((n,step)=>n+Number(step[key]),0);
+   parts.push('เวท '+sum('done')+'/'+sum('total')+' เซต');
+ }
+ return parts.join(' · ');
+}
 function finish(rpe=null,notes=""){
  const l=get(),s=session();if(!l||!s)throw Error("ไม่พบ Workout ที่กำลังบันทึก");
  const all=l.steps.every(x=>x.done>=x.total);
  const dur=Math.max(1,toMin(startedMs(l)));
+ const progress=progressText(l);
  const sprint=l.steps.find(x=>x.kind==="sprint");
  const sets=l.steps.filter(x=>x.kind==="strength").map(x=>x.title+": "+x.done+"/"+x.total+" เซต").join("; ");
  const status=all?"completed":"partial";
@@ -117,7 +134,7 @@ function finish(rpe=null,notes=""){
  try{
    A.recordSession(l.key,{status,mode:"live",date:A.day(),duration:dur,rpe:rpe===""?null:rpe,repsDone:sprint?.done??null,repTimes:sprint?.timings,sets,notes:"Live Workout · "+l.steps.map(x=>x.title+" "+x.done+"/"+x.total).join(" | ")+(notes?" · "+String(notes).slice(0,400):"")});
  }catch(err){A.profile().activeLive=l;A.store();throw err}
- return {status,complete:all,duration:dur};
+ return {status,complete:all,duration:dur,progress};
 }
 function fmt(ms){const sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")}
 function ticks(){const l=get();if(!l)return;const el=document.getElementById("liveElapsed"),rest=document.getElementById("liveRestTime");if(el)el.textContent=fmt(startedMs(l));if(rest){rest.textContent=fmt(clock.remaining(restState(l),now())*1000);if(l.restUntil&&now()>=l.restUntil)rest.classList.add("finished");else rest.classList.remove("finished")}}
@@ -142,8 +159,9 @@ function render(){
  '</div>'+
  '<div class="live-pagination"><button type="button" class="btn subtle" data-live="previous" '+(l.index===0?"disabled":"")+'>&larr; ก่อนหน้า</button><button type="button" class="btn secondary" data-live="next" '+(l.index===l.steps.length-1?"disabled":"")+' >ขั้นตอนถัดไป &rarr;</button></div>'+
  '<div class="live-steps"><h3>รายการที่ต้องฝึก</h3>'+l.steps.map((x,i)=>'<button type="button" class="live-step-row '+(i===l.index?"selected":"")+'" data-live="goto" data-index="'+i+'"><span class="live-step-num">'+(x.done===x.total?"✓":i+1)+'</span><span><b>'+clean(x.title)+'</b><small>'+x.done+'/'+x.total+' · '+clean(x.detail)+'</small></span><span class="live-step-chevron">›</span></button>').join("")+'</div>'+
- '<div class="live-bottom panel"><div><b>พร้อมจบการซ้อมแล้วหรือยัง?</b><p>'+(full?"ทำครบทุกขั้นตอนแล้ว บันทึกเสร็จตามแผนได้เลย":"ถ้ายังไม่ครบ สามารถบันทึกแบบ Partial และกลับมาทำ Session นี้ต่อในครั้งหน้า")+'</p></div>'+
- '<label>บันทึกก่อนจบการฝึก<textarea id="liveNotes" maxlength="400" rows="2" placeholder="บันทึกเมื่อจบการฝึก"></textarea></label><label>ความเหนื่อย (RPE 1–10) <input id="liveRpe" type="number" min="1" max="10" inputmode="numeric" placeholder="ไม่บังคับ"></label>'+
+ '<div class="live-bottom panel"><div><b>สรุปก่อนจบการฝึก</b><p class="live-progress-summary">'+clean(progressText(l))+'</p><p>'+(full?"ทำครบทุกขั้นตอนแล้ว บันทึกเสร็จตามแผนได้เลย":"การบันทึกบางส่วนจะปิดการฝึกครั้งนี้ โดยยังไม่เลื่อนไป Session ถัดไป")+'</p></div>'+
+ '<label>บันทึกก่อนจบการฝึก<textarea aria-describedby="live-draft-hint" id="liveNotes" maxlength="400" rows="2" placeholder="บันทึกเมื่อจบการฝึก"></textarea></label><label>ความเหนื่อย (RPE 1–10) <input id="liveRpe" type="number" min="1" max="10" inputmode="numeric" placeholder="ไม่บังคับ"></label>'+
+ '<small id="live-draft-hint">บันทึกข้อความและ RPE เมื่อกดจบการฝึกเท่านั้น ถ้าออกจากหน้านี้ก่อน ข้อความและคะแนนจะหาย</small>'+
  '<button type="button" class="btn primary" data-live="finish">'+(full?"บันทึกว่าเสร็จแล้ว ✓":"บันทึกที่ทำไป (Partial)")+'</button>'+
  '<div class="live-secondary-actions"><button class="btn subtle" type="button" data-live="pause">'+(l.runningSince?"หยุดนาฬิกาชั่วคราว":"เดินนาฬิกาต่อ")+'</button><button class="btn danger" type="button" data-live="cancel">ยกเลิก Live Workout</button></div></div>'+
  '<p class="help">หากปิดเว็บหรือกลับหน้าแรก งานที่กดเช็กไว้จะยังอยู่ในโปรไฟล์ สามารถกลับมาฝึกต่อได้ เวลาจับจากนาฬิกาในเครื่อง ไม่ใช่การจับเวลา Sprint อัตโนมัติ</p></div>';

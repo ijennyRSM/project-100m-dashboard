@@ -210,10 +210,13 @@ function handleLive(el){
   else if(action==="cancel"){if(!confirm("ยกเลิก Live Workout นี้? รายการที่เช็กไว้จะถูกลบ แต่ประวัติการฝึกเดิมไม่ถูกลบ"))return;L.cancel();show("home")}
   else if(action==="finish"){
     const l=L.get();if(!l)return;const full=l.steps.every(s=>s.done>=s.total);
-    if(!full&&!confirm("ยังทำไม่ครบทุกขั้นตอน ระบบจะบันทึกเป็น Partial และไม่ข้าม Session นี้ ต้องการบันทึกหรือไม่?"))return;
     const rpe=document.getElementById("liveRpe")?.value||"";
     if(rpe&&(!Number.isInteger(Number(rpe))||Number(rpe)<1||Number(rpe)>10)){alert("RPE ต้องเป็นตัวเลข 1–10");return}
-    const summary=L.finish(rpe,document.getElementById("liveNotes")?.value||"");show("home");info(summary.complete?"เยี่ยมเลย! บันทึกสำเร็จ และ Session ถัดไปรอคุณอยู่":"บันทึกการฝึกบางส่วนแล้ว Session เดิมยังรอให้กลับมาทำต่อ");
+    if(!full&&!confirm("ยังทำไม่ครบทุกขั้นตอน ระบบจะบันทึกเป็น Partial และไม่ข้าม Session นี้ ต้องการบันทึกหรือไม่?"))return;
+    const summary=L.finish(rpe,document.getElementById("liveNotes")?.value||"");
+    show("home");
+    info([summary.complete?"บันทึกการฝึกครบแล้ว":"บันทึกการฝึกบางส่วนแล้ว ยังอยู่ที่ Session เดิม",
+      summary.duration+" นาที",summary.progress,rpe?"RPE "+rpe+"/10":"ไม่ได้ระบุ RPE"].join(" · "));
   }
  }catch(e){alert(e.message||String(e))}
  finally{
