@@ -1,0 +1,62 @@
+{
+  "date": "2026-11-12",
+  "runtime": "REA 6.8.0 / Node 24.22.3",
+  "navigation": "Playwright performed navigation; REA passively inspected resulting states.",
+  "data": "Synthetic QA profile only",
+  "observations": [
+    {
+      "state": "home",
+      "tool": "inspect_web_page",
+      "evidence_id": "ev_de8a5c11c194c52a6edef5f3b92fe163f4f72456959fa29a3247957280b681c0",
+      "title": "PROJECT 100M — หน้าหลัก",
+      "url": "http://localhost:5500/",
+      "dom_nodes": 410,
+      "limitations": [
+        "Artifact identity is unavailable for this observation.",
+        "Observation starts when REA attaches; prior network and console activity is unavailable.",
+        "Worker targets are a final inventory snapshot, not worker-session observation. Their attached flag describes any debugging client; this page-session collector does not observe worker network, console, or script events, and short-lived workers may be absent from the snapshot.",
+        "Raw network headers, bodies, cookies, storage values, console objects, and WebSocket payloads are never retained; explicitly requested primitive console text is retained verbatim, while payload captures retain value-free shapes.",
+        "Source maps are reported only as declarative URLs and are not fetched.",
+        "URL-less scripts and console events without an allowed source URL are excluded because their origin cannot be proven.",
+        "CDP discovery omitted the target attachment state; attached is reported as unknown.",
+        "Browser host platform and architecture were not observed."
+      ]
+    },
+    {
+      "state": "history",
+      "tool": "inspect_web_page",
+      "evidence_id": "ev_ffb426f99d7d46c895c1a9244308917d696baed9ff6858a4476954ee6cd1772d",
+      "title": "PROJECT 100M — history",
+      "url": "http://localhost:5500/#history",
+      "dom_nodes": 354,
+      "limitations": [
+        "Artifact identity is unavailable for this observation.",
+        "Observation starts when REA attaches; prior network and console activity is unavailable.",
+        "Worker targets are a final inventory snapshot, not worker-session observation. Their attached flag describes any debugging client; this page-session collector does not observe worker network, console, or script events, and short-lived workers may be absent from the snapshot.",
+        "Raw network headers, bodies, cookies, storage values, console objects, and WebSocket payloads are never retained; explicitly requested primitive console text is retained verbatim, while payload captures retain value-free shapes.",
+        "Source maps are reported only as declarative URLs and are not fetched.",
+        "URL-less scripts and console events without an allowed source URL are excluded because their origin cannot be proven.",
+        "CDP discovery omitted the target attachment state; attached is reported as unknown.",
+        "Browser host platform and architecture were not observed."
+      ]
+    },
+    {
+      "state": "detail",
+      "tool": "inspect_web_page",
+      "evidence_id": "ev_d41eb6187b887f795d7a20b128e0e44dad4f3481de2a54ac3cfef4fcf959ff3f",
+      "title": "PROJECT 100M — activity",
+      "url": "http://localhost:5500/#activity/%5B%22training%22%2C%22qa-plan%22%2C%22qa-run%22%2C0%5D",
+      "dom_nodes": 277,
+      "limitations": [
+        "Artifact identity is unavailable for this observation.",
+        "Observation starts when REA attaches; prior network and console activity is unavailable.",
+        "Worker targets are a final inventory snapshot, not worker-session observation. Their attached flag describes any debugging client; this page-session collector does not observe worker network, console, or script events, and short-lived workers may be absent from the snapshot.",
+        "Raw network headers, bodies, cookies, storage values, console objects, and WebSocket payloads are never retained; explicitly requested primitive console text is retained verbatim, while payload captures retain value-free shapes.",
+        "Source maps are reported only as declarative URLs and are not fetched.",
+        "URL-less scripts and console events without an allowed source URL are excluded because their origin cannot be proven.",
+        "CDP discovery omitted the target attachment state; attached is reported as unknown.",
+        "Browser host platform and architecture were not observed."
+      ]
+    }
+  ]
+}

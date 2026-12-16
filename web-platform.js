@@ -1,0 +1,97 @@
+/* PROJECT 100M Web M1. Read-only projections; never writes training or health state. */
+(function () {
+  'use strict';
+  const A = window.P100;
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const number = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Number(v);
+  const value = (v, unit = '', digits = 0) => number(v) === null ? '—' : number(v).toLocaleString('en-US', { maximumFractionDigits: digits }) + unit;
+  const labels = { completed: 'ทำครบ', partial: 'บางส่วน', skipped: 'ข้าม', imported: 'นำเข้า', unknown: 'ไม่ระบุ' };
+  const sources = { training: 'Training log', apple: 'Apple Health', legacy: 'V1 history' };
+  const kinds = { sprint: 'Sprint', running: 'Running / Cardio', strength: 'Strength', walking: 'Walking', other: 'Other' };
+  const button = (text, page, cls = 'secondary') => `<button type="button" class="btn ${cls}" data-page="${page}">${text}</button>`;
+  const category = kind => /sprint/i.test(kind) ? 'sprint' : /strength/i.test(kind) ? 'strength' : /walk/i.test(kind) ? 'walking' : /run|easy/i.test(kind) ? 'running' : 'other';
+  const validDay = day => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day + 'T12:00:00'));
+  function dateText(day) { return validDay(day) ? new Date(day + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : 'ไม่ระบุวันที่'; }
+  function records() {
+    const p = A.profile(), out = [];
+    const add = (r, source, plan, index, session) => {
+      const date = String(r.date || r.at || '').slice(0, 10);
+      const kind = source === 'training' ? session?.kind || '' : r.kind || r.type || '';
+      out.push({
+        id: JSON.stringify([source, plan?.id ?? '', r.id ?? '', index]),
+        title: String(source === 'training' ? session?.title || r.key || 'Training session' : r.kind || r.type || 'Workout'),
+        date, timestamp: Date.parse(r.at || '') || Date.parse(date + 'T12:00:00') || 0,
+        source, kind: category(kind), status: source === 'training' ? (['completed', 'partial', 'skipped'].includes(r.status) ? r.status : 'unknown') : 'imported',
+        program: plan ? A.planTemplate(plan)?.name || plan.templateId : '',
+        duration: number(source === 'legacy' ? r.minutes ?? r.duration : r.duration), distance: number(r.distanceKm),
+        avgHr: number(r.avgHr), maxHr: number(r.maxHr), rpe: number(r.rpe),
+        sprintMeters: number(r.sprintMeters), sprintSeconds: number(r.sprintSeconds), reps: number(r.repsDone),
+        notes: String(r.notes || ''), sets: String(r.sets || '')
+      });
+    };
+    for (const plan of p.plans || []) {
+      const sessions = new Map(A.buildSessions(plan.templateId).map(s => [s.key, s]));
+      (plan.records || []).forEach((r, i) => add(r, 'training', plan, i, sessions.get(r.key)));
+    }
+    (p.appleWorkouts || []).forEach((r, i) => add(r, 'apple', null, i));
+    (p.legacyWorkouts || []).forEach((r, i) => add(r, 'legacy', null, i));
+    return out.sort((a, b) => b.date.localeCompare(a.date) || b.timestamp - a.timestamp || a.id.localeCompare(b.id));
+  }
+  let activeScope = '', filters = {};
+  function view() {
+    const scope = A.namespace + ':' + A.profile().id;
+    if (scope !== activeScope) {
+      activeScope = scope;
+      try { filters = JSON.parse(sessionStorage.getItem('project100m-web-view:' + scope) || '{}'); } catch { filters = {}; }
+      if (!filters || typeof filters !== 'object' || Array.isArray(filters)) filters = {};
+      filters = { q: String(filters.q || '').slice(0, 100), kind: filters.kind || '', source: filters.source || '', status: filters.status || '', limit: 30 };
+    }
+    return filters;
+  }
+  function setFilters(values) {
+    Object.assign(view(), values);
+    try { sessionStorage.setItem('project100m-web-view:' + activeScope, JSON.stringify(filters)); } catch { /* Private browsing can deny storage; in-memory filters still work. */ }
+  }
+  function filtered() {
+    const f = view(), q = f.q.toLocaleLowerCase();
+    return records().filter(r => (!f.kind || r.kind === f.kind) && (!f.source || r.source === f.source) && (!f.status || r.status === f.status) && (!q || [r.title, r.program, r.date].join(' ').toLocaleLowerCase().includes(q)));
+  }
+  function tag(r) { return `<span class="activity-status status-${r.status}">${labels[r.status]}</span>`; }
+  function metric(label, v, sub = '') { return `<div class="platform-metric"><span>${esc(label)}</span><strong>${v}</strong><small>${esc(sub)}</small></div>`; }
+  function rows(list) {
+    return list.map(r => `<a class="activity-row" href="#activity/${encodeURIComponent(r.id)}"><span class="activity-glyph glyph-${r.kind}" aria-hidden="true">${r.kind === 'strength' ? '↟' : r.kind === 'sprint' ? 'ϟ' : '↗'}</span><span class="activity-identity"><small>${esc(dateText(r.date))} · ${sources[r.source]}</small><strong>${esc(r.title)}</strong><span>${esc(r.program || kinds[r.kind])}</span></span><span class="activity-measures"><b>${value(r.distance, ' km', 2)}</b><small>${value(r.duration, ' min', 1)}</small></span>${tag(r)}<span class="activity-arrow" aria-hidden="true">↗</span></a>`).join('');
+  }
+  const empty = (title, text) => `<div class="platform-empty"><span aria-hidden="true">↗</span><h2>${title}</h2><p>${text}</p>${button('ดูแผนฝึกของคุณ', 'plans')}</div>`;
+  function week() {
+    const today = new Date(), days = [];
+    for (let i = 6; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); days.push({ day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, label: d.toLocaleDateString('th-TH', { weekday: 'short' }), count: 0 }); }
+    const list = records().filter(r => r.status !== 'skipped' && days.some(d => d.day === r.date));
+    days.forEach(d => { d.count = list.filter(r => r.date === d.day).length; });
+    const duration = list.filter(r => r.duration !== null), distance = list.filter(r => r.distance !== null);
+    return { days, list, duration: duration.length ? duration.reduce((n, r) => n + r.duration, 0) : null, distance: distance.length ? distance.reduce((n, r) => n + r.distance, 0) : null };
+  }
+  function dashboard() {
+    const p = A.profile(), plan = A.activePlan(), o = A.planOverview(plan), next = o?.next, w = week(), all = records();
+    const bars = w.days.map(d => `<div class="week-day"><div class="week-track"><i style="height:${d.count ? Math.max(12, d.count / Math.max(1, ...w.days.map(x => x.count)) * 100) : 0}%"></i></div><b>${d.count}</b><span>${esc(d.label)}</span></div>`).join('');
+    return `<div class="platform-heading"><div><span class="eyebrow">YOUR EVERYDAY, A LITTLE STRONGER</span><h1>ไปต่อในจังหวะของคุณ</h1><p>สวัสดี ${esc(p.name)} · ทุกความพยายามมีความหมาย</p></div>${button('ดูกิจกรรมทั้งหมด ↗', 'history')}</div>
+    <div class="dashboard-columns"><section><article class="training-hero"><div class="hero-kicker"><span class="hero-dot"></span> YOUR NEXT SESSION</div><div class="hero-orbit" aria-hidden="true"></div><h2>${esc(next?.title || (plan ? 'พร้อมสำหรับบทต่อไป' : 'เริ่มต้นเส้นทางของคุณ'))}</h2><p>${esc(next?.summary || (plan ? 'คุณเดินทางมาถึงท้ายแผนแล้ว เลือกสิ่งที่อยากทำต่อได้เลย' : 'เลือกแผนฝึกที่เหมาะกับคุณ แล้วค่อย ๆ ไปทีละ Session'))}</p><div class="hero-context">${next ? `Block ${next.block} · ครั้งที่ ${next.slot} <span>ประมาณ ${next.minutes} นาทีตามแผน</span>` : 'ไม่มีวันหมดอายุของแผน'}</div><div class="row wrap">${p.activeLive?.planId === plan?.id && plan ? `<button type="button" class="btn hero-start" data-action="resumeLive">กลับไปซ้อมต่อ →</button>` : next ? `<button type="button" class="btn hero-start" data-action="openLive" data-key="${esc(next.key)}">เริ่ม Live Workout →</button>` : button('เลือกแผนฝึก', 'plans', 'hero-start')}${next ? `<button type="button" class="btn hero-secondary" data-action="openWorkout" data-key="${esc(next.key)}">ดูรายละเอียด</button>` : ''}</div></article>
+    <section class="platform-panel week-panel"><div class="platform-section-title"><div><span class="eyebrow">SMALL STEPS ADD UP</span><h2>7 วันที่ผ่านมา</h2></div><span class="platform-caption">จำนวนบันทึก · ไม่รวม Skipped</span></div><div class="week-bars" role="img" aria-label="${esc(w.days.map(d => d.day + ': ' + d.count + ' บันทึก').join(', '))}">${bars}</div><div class="week-metrics">${metric('บันทึกกิจกรรม', value(w.list.length), 'รวมทุกแหล่งที่มา')}${metric('ระยะเวลาที่บันทึก', value(w.duration, ' min', 1), 'รวมเฉพาะค่าที่มี')}${metric('ระยะทางที่บันทึก', value(w.distance, ' km', 2), 'รวมเฉพาะค่าที่มี')}</div><p class="platform-caption">หลายแหล่งอาจบันทึกการฝึกเดียวกัน · ยังไม่รวมรายการซ้ำข้ามแหล่งอัตโนมัติ</p></section></section>
+    <aside class="dashboard-rail"><section class="platform-panel program-panel"><span class="eyebrow">THE LONG GAME</span><h2>เส้นทางของคุณ</h2><div class="platform-progress" role="img" aria-label="ความคืบหน้า ${o?.percent || 0}%" style="--progress:${o?.percent || 0}%"><span><b>${o?.percent || 0}<small>%</small></b><span>ความคืบหน้าแผน</span></span></div><h3>${esc(plan ? A.planTemplate(plan)?.name || plan.templateId : 'ยังไม่ได้เลือกแผน')}</h3><p class="platform-caption">${o ? `${o.completed} ทำครบ · ${o.skipped} ข้าม · ${o.total} Sessions ทั้งหมด` : 'เลือกสิ่งที่เหมาะกับคุณวันนี้'}</p>${button('ดูแผนฝึก →', 'plans')}<p class="platform-caption">Completed ไปต่อ · Partial กลับมาทำต่อได้</p></section><section class="platform-panel recovery-link"><span class="eyebrow">MAKE ROOM FOR REST</span><h2>พักให้พร้อม แล้วค่อยไปต่อ</h2><p>เช็กอินความรู้สึก ดูการนอน และข้อมูลพักฟื้นที่คุณบันทึกไว้</p>${button('ดูสุขภาพและ Recovery ↗', 'recovery')}</section></aside></div>
+    <section class="platform-panel recent-panel"><div class="platform-section-title"><div><span class="eyebrow">YOUR WORK, YOUR STORY</span><h2>กิจกรรมล่าสุด</h2></div>${button('ดูประวัติทั้งหมด', 'history', 'link')}</div>${all.length ? rows(all.slice(0, 4)) : empty('เรื่องราวของคุณเริ่มที่ก้าวแรก', 'ยังไม่มีบันทึกกิจกรรม เมื่อคุณบันทึกการฝึกหรือนำเข้าข้อมูล กิจกรรมจริงจะแสดงที่นี่')}</section>`;
+  }
+  function select(name, label, options) { const f = view(); return `<label>${label}<select name="${name}" data-activity-filter="${name}"><option value="">ทั้งหมด</option>${Object.entries(options).map(([v, t]) => `<option value="${v}"${f[name] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`; }
+  function history() {
+    const f = view(), all = records(), list = filtered();
+    return `<div class="platform-heading"><div><span class="eyebrow">ACTIVITY JOURNAL</span><h1>บันทึกการฝึก</h1><p>ความพยายามของคุณ ทั้งในแผนและนอกแผน</p></div>${button('ไปที่แผนฝึก ↗', 'plans')}</div><div class="source-strip"><span>Training <b>${all.filter(r => r.source === 'training').length}</b></span><span>Apple Health <b>${all.filter(r => r.source === 'apple').length}</b></span><span>V1 <b>${all.filter(r => r.source === 'legacy').length}</b></span><small>ข้อมูลของโปรไฟล์ ${esc(A.profile().name)}</small></div>
+    <section class="platform-panel journal-panel"><form id="activityFilters" class="activity-filters"><label class="activity-search">ค้นหากิจกรรม<input name="q" type="search" maxlength="100" value="${esc(f.q)}" placeholder="ชื่อกิจกรรม แผน หรือวันที่"></label>${select('kind', 'ประเภท', kinds)}${select('source', 'แหล่งข้อมูล', sources)}${select('status', 'สถานะ', labels)}<button type="submit" class="btn primary">ค้นหา</button><button type="button" class="btn" data-platform="clear">ล้างตัวกรอง</button></form><div class="journal-count" role="status">${list.length} จาก ${all.length} บันทึก <span>ใหม่ที่สุดก่อน · ดูรายละเอียดได้โดยไม่แก้ไขข้อมูล</span></div>${list.length ? rows(list.slice(0, f.limit)) : empty(all.length ? 'ไม่พบบันทึกที่ตรงกัน' : 'ยังไม่มีบันทึกกิจกรรม', all.length ? 'ลองเปลี่ยนหรือล้างตัวกรองเพื่อดูบันทึกอื่น' : 'เริ่มจากการฝึกครั้งแรก หรือเลือกนำเข้าข้อมูล Apple Health ในหน้าบัญชี')}${list.length > f.limit ? `<button type="button" class="btn activity-more" data-platform="more">แสดงอีก 30 รายการ</button>` : ''}</section><p class="platform-caption">เก็บแต่ละบันทึกตามต้นฉบับ ไม่รวมรายการซ้ำข้ามแหล่ง · Apple Health และ V1 ไม่เลื่อน Session ในแผนอัตโนมัติ</p>`;
+  }
+  function detail(id) {
+    const r = records().find(r => r.id === id);
+    if (!r) return `<div class="page-head"><h1>ไม่พบบันทึกนี้</h1><p>รายการอาจอยู่ในโปรไฟล์อื่น หรือข้อมูลได้เปลี่ยนไปแล้ว</p></div>${button('กลับไปกิจกรรม', 'history')}`;
+    const pace = r.distance > 0 && r.duration > 0 ? r.duration / r.distance : null;
+    const paceSeconds = pace === null ? null : Math.round(pace * 60);
+    return `<a class="activity-back" href="#history">← กลับไปกิจกรรมทั้งหมด</a><div class="platform-heading detail-heading"><div><span class="eyebrow">${sources[r.source]} · ${esc(dateText(r.date))}</span><h1>${esc(r.title)}</h1><p>${esc(r.program || kinds[r.kind])}</p></div>${tag(r)}</div><div class="detail-metrics">${metric('ระยะทาง', value(r.distance, ' km', 2))}${metric('ระยะเวลา', value(r.duration, ' min', 1))}${metric('เพซเฉลี่ยจากค่าที่บันทึก', paceSeconds === null ? '—' : `${Math.floor(paceSeconds / 60)}:${String(paceSeconds % 60).padStart(2, '0')}`, 'min/km · อาจรวมเวลาพัก')}${metric('Average HR', value(r.avgHr), 'bpm')}</div>
+    <div class="activity-detail-grid"><section class="platform-panel"><span class="eyebrow">THE DETAILS</span><h2>รายละเอียดที่บันทึกไว้</h2><dl class="activity-facts"><div><dt>แหล่งข้อมูล</dt><dd>${sources[r.source]}</dd></div><div><dt>สถานะ</dt><dd>${labels[r.status]}</dd></div><div><dt>Maximum HR</dt><dd>${value(r.maxHr, ' bpm')}</dd></div><div><dt>ความเหนื่อย RPE</dt><dd>${value(r.rpe)}</dd></div><div><dt>Sprint ที่จับเวลา</dt><dd>${r.sprintSeconds !== null && r.sprintMeters !== null ? value(r.sprintMeters, ' m') + ' · ' + value(r.sprintSeconds, ' s', 2) : '—'}</dd></div><div><dt>จำนวนเที่ยว Sprint</dt><dd>${value(r.reps)}</dd></div></dl><h3>บันทึกเพิ่มเติม</h3><p class="activity-notes">${esc(r.notes || 'ไม่มีบันทึกเพิ่มเติม')}</p>${r.sets ? `<h3>บันทึกเซต</h3><p class="activity-notes">${esc(r.sets)}</p>` : ''}</section><aside><section class="platform-panel route-unavailable"><span aria-hidden="true">↗</span><h2>ยังไม่มีข้อมูลเส้นทาง</h2><p>บันทึกนี้ไม่มีข้อมูล GPS สำหรับแสดงแผนที่ เส้นทาง และ Splits</p></section><section class="platform-panel"><span class="eyebrow">ABOUT THIS RECORD</span><h2>ตัวเลขตามข้อมูลจริง</h2><p>เครื่องหมาย — หมายถึงไม่มีข้อมูล ไม่ใช่ศูนย์</p><p>${r.source === 'training' ? 'ค่าตามที่คุณบันทึกเอง เวลา Sprint ยังไม่ระบุวิธีจับเวลา จึงไม่ใช้เทียบกับสถิติการแข่งขัน' : 'บันทึกนำเข้าเป็นหลักฐานกิจกรรม ไม่ใช่การยืนยันว่าฝึกครบตาม Session'}</p><p>หน้านี้เป็นมุมมองอ่านอย่างเดียว ไม่มีการแก้ไขหรือเผยแพร่กิจกรรม</p></section></aside></div>`;
+  }
+  window.P100Platform = { records, dashboard, history, detail, view, setFilters };
+})();

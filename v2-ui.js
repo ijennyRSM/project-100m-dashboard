@@ -6,6 +6,7 @@ if(!A||!app){document.body.textContent="Unable to load PROJECT 100M";return}
 const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const f=(v,d=0)=>A.num(v)===null?"—":Number(v).toFixed(d);
 let page="home",chosenKey=null,chosenBlock=1,mode="quick",notice="",draftWorkout={};
+let activityId=null,renderedScope=null;
 const download=(name,content,mime)=>{const blob=new Blob([content],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 function banner(){if(!notice)return"";return '<div class="notice" role="status">'+esc(notice)+'</div>'}
 function chip(t,kind){return '<span class="chip '+(kind||"")+'">'+esc(t)+'</span>'}
@@ -45,21 +46,21 @@ function hello(){
  const h=new Date().getHours();return h<11?"อรุณสวัสดิ์":h<17?"สวัสดีตอนบ่าย":"สวัสดีตอนเย็น";
 }
 function nav(){
- const navs=[["home","หน้าหลัก","home"],["plans","แผนฝึก","plans"],["history","บันทึก","history"],["recovery","สุขภาพ","recovery"],["settings","บัญชี","settings"]];
- return navs.map(([id,label,ic])=>'<button type="button" aria-label="'+label+'" data-page="'+id+'" class="'+(page===id?"active":"")+'">'+ico(ic,21)+'<b>'+label+'</b></button>').join("");
+ const navs=[["home","ภาพรวม","home"],["plans","แผนฝึก","plans"],["history","กิจกรรม","history"],["recovery","สุขภาพ","recovery"],["settings","บัญชี","settings"]];
+ return navs.map(([id,label,ic])=>'<button type="button" aria-label="'+label+'" data-page="'+id+'" '+((page===id||(page==="activity"&&id==="history"))?'aria-current="page"':'')+' class="'+((page===id||(page==="activity"&&id==="history"))?"active":"")+'">'+ico(ic,21)+'<b>'+label+'</b></button>').join("");
 }
 function header(){
  const p=A.profile(),user=A.cloudUser,cloud=A.cloudStatus;
  const accountLabel=user?"ซิงก์ข้อมูลกับบัญชีแล้ว":"ข้อมูลในเครื่องนี้";
- return '<aside class="sidebar"><div class="brand">'+
+ return '<a class="skip-link" href="#main-content">ข้ามไปเนื้อหา</a><aside class="sidebar"><div class="brand">'+
  '<div class="brand-mark">'+ico("activity",24)+'</div><div><span class="brand-name">PROJECT 100M</span><small>MOVE AT YOUR PACE</small></div></div>'+
- '<div class="sidebar-caption">เส้นทางที่ดี<br>เริ่มจากก้าวของเราเอง</div><nav aria-label="เมนูหลัก">'+nav()+'</nav>'+
+ '<div class="sidebar-caption">YOUR TRAINING SPACE</div><nav aria-label="เมนูหลัก">'+nav()+'</nav>'+
  '<div class="sidebar-note">'+ico("spark",18)+' <span>ไม่ต้องซ้อมตามวัน<br>กลับมาเมื่อพร้อม แล้วไปต่อได้เลย</span></div></aside>'+
  '<main class="main"><header class="top"><button type="button" class="top-brand" data-page="home"><span class="top-logo">'+ico("activity",20)+'</span><span>PROJECT <b>100M</b></span></button>'+
  '<div class="account"><div class="account-meta"><span class="cloud-dot '+(cloud==="synced"?"ok":"")+'" title="'+esc(cloud)+'"></span><span class="cloud-label">'+esc(accountLabel)+'</span></div>'+
  '<label class="sr-only" for="switchProfile">เลือกโปรไฟล์</label><span class="avatar">'+esc(p.name?.slice(0,1).toUpperCase()||"A")+'</span>'+
  '<select id="switchProfile" aria-label="เลือกโปรไฟล์">'+A.profiles().map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></div></header>'+
- banner()+'<div class="content">'+content()+'</div>'+
+ banner()+'<div class="content" id="main-content" tabindex="-1">'+content()+'</div>'+
  '<footer><span>Made for progress, at your pace.</span><a href="https://unsplash.com/photos/a-person-running-through-a-field-at-sunrise-d6mx781xnvM" target="_blank" rel="noopener">ภาพ: Uran Wang</a> · <a href="https://unsplash.com/photos/a-male-runner-in-starting-blocks-on-a-track-P-UYSWGKilA" target="_blank" rel="noopener">Peter Zhan / Unsplash</a></footer></main>'+
  '<nav class="bottom-nav" aria-label="เมนูมือถือ">'+nav()+'</nav>';
 }
@@ -157,12 +158,17 @@ function settings(){const user=A.cloudUser,c=A.cloudStatus,p=A.profile(),configu
 '<div class="panel"><h2>ความเป็นส่วนตัว</h2><p>เว็บไซต์นี้เผยแพร่โค้ดผ่าน GitHub Pages แต่ข้อมูลสุขภาพไม่ถูก commit ลง GitHub เมื่อเปิด Cloud Sync ข้อมูลจะถูกเก็บใน Supabase ภายใต้ Row Level Security ตามบัญชีผู้ใช้</p></div>';
 }
 function content(){
+ if(window.P100Platform){if(page==="home")return window.P100Platform.dashboard();if(page==="history")return window.P100Platform.history();if(page==="activity")return window.P100Platform.detail(activityId)}
  switch(page){case "plans":return plans();case "workout":return workout();case "coach":return window.P100Insights?.coachView()||"<div class=\"panel\">ไม่สามารถโหลด Coach Insights ได้</div>";case "live":return window.P100Live?.render()||'<div class="warning">Live Workout unavailable</div>';case "history":return history();case "recovery":return recovery();case "settings":return settings();default:return summary()}
 }
-function render(){app.innerHTML=header();document.title="PROJECT 100M — "+(page==="home"?"หน้าหลัก":page);if(page==="workout"&&Object.keys(draftWorkout).length){const f=document.getElementById("workoutForm");if(f)for(const [name,value] of Object.entries(draftWorkout)){const input=f.elements.namedItem(name);if(input&&["INPUT","TEXTAREA","SELECT"].includes(input.tagName)&&name!=="mode"&&name!=="key")input.value=value}if(draftWorkout.rpe){app.querySelectorAll("[data-rpe]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.rpe===String(draftWorkout.rpe))))}}}
+function render(){const scope=A.namespace+":"+A.profile().id;if(renderedScope!==null&&renderedScope!==scope){activityId=null;chosenKey=null;draftWorkout={};if(page==="activity"){page="history";historyRoute("history",null,true)}}renderedScope=scope;app.innerHTML=header();document.title="PROJECT 100M — "+(page==="home"?"หน้าหลัก":page);if(page==="workout"&&Object.keys(draftWorkout).length){const f=document.getElementById("workoutForm");if(f)for(const [name,value] of Object.entries(draftWorkout)){const input=f.elements.namedItem(name);if(input&&["INPUT","TEXTAREA","SELECT"].includes(input.tagName)&&name!=="mode"&&name!=="key")input.value=value}if(draftWorkout.rpe){app.querySelectorAll("[data-rpe]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.rpe===String(draftWorkout.rpe))))}}}
 function captureWorkout(){const f=document.getElementById("workoutForm");if(f)draftWorkout=Object.fromEntries(new FormData(f))}
 
-function show(t){if(t==="plans"&&page!==t){chosenBlock=A.planOverview(A.activePlan())?.next?.block||1}page=t;notice="";render();window.scrollTo({top:0,behavior:"instant"})}
+function historyRoute(t,id,replace=false){const fragment=t==="activity"?"#activity/"+encodeURIComponent(id):"#"+t;if(location.hash!==fragment)window.history[replace?"replaceState":"pushState"](null,"",fragment)}
+function show(t){if(t==="plans"&&page!==t){chosenBlock=A.planOverview(A.activePlan())?.next?.block||1}page=t;notice="";historyRoute(t,activityId);render();document.getElementById("main-content")?.focus({preventScroll:true});window.scrollTo({top:0,behavior:"instant"})}
+function readRoute(){const hash=location.hash.slice(1);if(hash==="main-content")return;activityId=null;if(hash.startsWith("activity/")){try{activityId=decodeURIComponent(hash.slice(9));page="activity"}catch{page="history"}}else if(["home","history","plans","recovery","settings","coach"].includes(hash))page=hash;else if(hash)page="home";else page="home";render()}
+window.addEventListener("popstate",readRoute);
+window.addEventListener("hashchange",()=>{readRoute();document.getElementById("main-content")?.focus({preventScroll:true})});
 function info(message){notice=message;render();window.scrollTo({top:0,behavior:"smooth"})}
 async function handleAction(el){const a=el.dataset.action;try{
 if(a==="openPlans"){draftWorkout={};show("plans")}
@@ -203,14 +209,16 @@ function handleLive(el){
  }catch(e){alert(e.message||String(e))}
 }
 app.addEventListener("click",e=>{const el=e.target.closest("[data-page],[data-action],[data-mode],[data-block],[data-rpe],[data-live]");if(!el)return;if(el.dataset.live){handleLive(el);return}if(el.dataset.page){show(el.dataset.page);return}if(el.dataset.mode){captureWorkout();mode=el.dataset.mode;render();return}if(el.dataset.rpe){const f=document.getElementById("workoutForm");const inp=f?.elements.namedItem("rpe");if(inp){inp.value=el.dataset.rpe;app.querySelectorAll("[data-rpe]").forEach(x=>x.setAttribute("aria-pressed",String(x===el)))}return}if(el.dataset.block){chosenBlock=Number(el.dataset.block);render();return}if(el.dataset.action)void handleAction(el)});
-app.addEventListener("change",e=>{if(e.target.id==="healthFileV2"){const file=e.target.files?.[0];if(!file)return;const input=e.target,days=document.getElementById("healthDaysV2")?.value||90;const status=document.getElementById("healthImportStatus");if(A.cloudUser&&!confirm("ข้อมูลที่นำเข้าจาก Apple Health จะเก็บในโปรไฟล์และซิงก์ไปยัง Supabase ของคุณ ต้องการทำต่อไหม?")){input.value="";return}input.disabled=true;if(status)status.textContent="กำลังอ่าน "+(file.name||"ไฟล์")+" ("+Math.round(file.size/1048576)+" MB) แบบสตรีม อาจใช้เวลาสักครู่ โปรดเปิดหน้านี้ไว้...";A.importAppleHealth(file,days,pct=>{const el=document.getElementById("healthImportStatus");if(el)el.textContent="กำลังนำเข้า "+pct+"%"}).then(res=>{info("นำเข้า Apple Health สำเร็จ · ประมวลผล XML "+res.processedMB+" MB · Workout ใหม่ "+res.workouts+" รายการ · ข้อมูลพักฟื้น "+res.recoveryDays+" วัน")}).catch(err=>{const el=document.getElementById("healthImportStatus");if(el)el.textContent="นำเข้าไม่สำเร็จ: "+err.message;else alert(err.message)}).finally(()=>{input.disabled=false;input.value=""});return}
+app.addEventListener("change",e=>{if(e.target.dataset.activityFilter){const field=e.target.dataset.activityFilter;window.P100Platform.setFilters({[field]:e.target.value,limit:30});render();document.querySelector('[data-activity-filter="'+field+'"]')?.focus();return}if(e.target.id==="healthFileV2"){const file=e.target.files?.[0];if(!file)return;const input=e.target,days=document.getElementById("healthDaysV2")?.value||90;const status=document.getElementById("healthImportStatus");if(A.cloudUser&&!confirm("ข้อมูลที่นำเข้าจาก Apple Health จะเก็บในโปรไฟล์และซิงก์ไปยัง Supabase ของคุณ ต้องการทำต่อไหม?")){input.value="";return}input.disabled=true;if(status)status.textContent="กำลังอ่าน "+(file.name||"ไฟล์")+" ("+Math.round(file.size/1048576)+" MB) แบบสตรีม อาจใช้เวลาสักครู่ โปรดเปิดหน้านี้ไว้...";A.importAppleHealth(file,days,pct=>{const el=document.getElementById("healthImportStatus");if(el)el.textContent="กำลังนำเข้า "+pct+"%"}).then(res=>{info("นำเข้า Apple Health สำเร็จ · ประมวลผล XML "+res.processedMB+" MB · Workout ใหม่ "+res.workouts+" รายการ · ข้อมูลพักฟื้น "+res.recoveryDays+" วัน")}).catch(err=>{const el=document.getElementById("healthImportStatus");if(el)el.textContent="นำเข้าไม่สำเร็จ: "+err.message;else alert(err.message)}).finally(()=>{input.disabled=false;input.value=""});return}
 if(e.target.id==="switchProfile"){A.selectProfile(e.target.value);chosenKey=null;chosenBlock=1;show("home")}else if(e.target.id==="planSelect"){A.selectPlan(e.target.value);chosenBlock=1;render()}else if(e.target.id==="restoreFile"){const file=e.target.files?.[0];if(!file)return;if(!confirm("Restore จะแทนข้อมูลในโปรไฟล์ทั้งหมด ต้องการทำต่อหรือไม่?"))return;file.text().then(t=>{A.restore(t);show("home");info("กู้คืนข้อมูล V2 สำเร็จ")}).catch(err=>alert("Restore ไม่สำเร็จ: "+err.message))}});
 app.addEventListener("submit",async e=>{e.preventDefault();const form=e.target,values=Object.fromEntries(new FormData(form));try{
+if(form.id==="activityFilters"){window.P100Platform.setFilters({...values,limit:30});render();document.querySelector('#activityFilters input[name="q"]')?.focus();return}
 if(form.id==="sleepGoalForm"){const g=Number(values.goal);if(!Number.isFinite(g)||g<5||g>11){alert("กรุณาใส่เป้าหมาย 5–11 ชั่วโมง");return}A.profile().sleepGoalHours=g;A.store();info("บันทึกเป้าหมายการนอน "+g+" ชั่วโมงแล้ว")}
 if(form.id==="recoveryForm"){A.recordRecovery(values);info("บันทึกข้อมูล Recovery เรียบร้อย");}
 if(form.id==="renameForm"){A.renameProfile(values.name);info("แก้ไขชื่อโปรไฟล์แล้ว");}
 if(form.id==="addProfileForm"){A.addProfile(values.name);show("home");info("สร้างโปรไฟล์แล้ว คุณสามารถเลือกโปรแกรมที่ต่างจากคนอื่นได้");}
 if(form.id==="signInForm"){await A.signIn(values.email);info("ส่งลิงก์เข้าสู่ระบบแล้ว กรุณาตรวจอีเมล")}
 }catch(err){alert(err.message||String(err))}});
-A.onChange(()=>render());A.importLegacy();render();void A.initCloud();
+app.addEventListener("click",e=>{const el=e.target.closest("[data-platform]");if(!el)return;const P=window.P100Platform;if(el.dataset.platform==="clear")P.setFilters({q:"",kind:"",source:"",status:"",limit:30});if(el.dataset.platform==="more")P.setFilters({limit:P.view().limit+30});render()});
+A.onChange(()=>render());A.importLegacy();readRoute();void A.initCloud();
 })();
