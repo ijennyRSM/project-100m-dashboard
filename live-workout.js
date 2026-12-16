@@ -138,11 +138,24 @@ function finish(rpe=null,notes=""){
 }
 function fmt(ms){const sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")}
 function ticks(){const l=get();if(!l)return;const el=document.getElementById("liveElapsed"),rest=document.getElementById("liveRestTime");if(el)el.textContent=fmt(startedMs(l));if(rest){rest.textContent=fmt(clock.remaining(restState(l),now())*1000);if(l.restUntil&&now()>=l.restUntil)rest.classList.add("finished");else rest.classList.remove("finished")}}
+// Draft inputs belong only to this in-memory live object. They must never
+// enter stored or synced profile state until finish is explicitly confirmed.
+const pendingFeedback=new WeakMap();
+document.addEventListener("input",event=>{
+ const id=event.target.id;
+ if(id!=="liveNotes"&&id!=="liveRpe")return;
+ const live=get();
+ if(!live||!event.target.closest(".live-shell"))return;
+ const fields=pendingFeedback.get(live)||{};
+ fields[id]=event.target.value;
+ pendingFeedback.set(live,fields);
+});
 function render(){
  const l=get();if(!l)return '<div class="page-head"><h1>เริ่ม Live Workout</h1><p>เลือกแผนและ Session ที่อยากฝึกก่อน</p></div><button data-page="plans" class="btn primary">เลือกแผน</button>';
  const s=session(),step=activeStep();
  if(!s)return '<div class="panel warning"><h2>Session นี้ไม่ได้อยู่ในแผนปัจจุบัน</h2><p>กลับไปเลือกแผนที่กำลังฝึกก่อน หรือยกเลิก Workout นี้</p><button class="btn danger" data-live="cancel">ยกเลิก Workout</button></div>';
  const total=l.steps.reduce((t,x)=>t+x.total,0),done=l.steps.reduce((t,x)=>t+x.done,0),full=l.steps.every(x=>x.done>=x.total);
+ const feedback=pendingFeedback.get(l)||{};
  return '<div class="live-shell">'+
  '<div class="live-topline"><span class="eyebrow">LIVE WORKOUT · YOUR PACE</span><button type="button" class="btn subtle" data-page="home">กลับหน้าแรก</button></div>'+
  '<div class="live-head"><div><h1>'+clean(s.title)+'</h1><p>Block '+s.block+' · Session '+s.slot+' · บันทึกทีละเที่ยว ทีละเซต</p></div><div class="live-clock"><small>เวลาซ้อม</small><strong id="liveElapsed">'+fmt(startedMs(l))+'</strong></div></div>'+
@@ -160,8 +173,8 @@ function render(){
  '<div class="live-pagination"><button type="button" class="btn subtle" data-live="previous" '+(l.index===0?"disabled":"")+'>&larr; ก่อนหน้า</button><button type="button" class="btn secondary" data-live="next" '+(l.index===l.steps.length-1?"disabled":"")+' >ขั้นตอนถัดไป &rarr;</button></div>'+
  '<div class="live-steps"><h3>รายการที่ต้องฝึก</h3>'+l.steps.map((x,i)=>'<button type="button" class="live-step-row '+(i===l.index?"selected":"")+'" data-live="goto" data-index="'+i+'"><span class="live-step-num">'+(x.done===x.total?"✓":i+1)+'</span><span><b>'+clean(x.title)+'</b><small>'+x.done+'/'+x.total+' · '+clean(x.detail)+'</small></span><span class="live-step-chevron">›</span></button>').join("")+'</div>'+
  '<div class="live-bottom panel"><div><b>สรุปก่อนจบการฝึก</b><p class="live-progress-summary">'+clean(progressText(l))+'</p><p>'+(full?"ทำครบทุกขั้นตอนแล้ว บันทึกเสร็จตามแผนได้เลย":"การบันทึกบางส่วนจะปิดการฝึกครั้งนี้ โดยยังไม่เลื่อนไป Session ถัดไป")+'</p></div>'+
- '<label>บันทึกก่อนจบการฝึก<textarea aria-describedby="live-draft-hint" id="liveNotes" maxlength="400" rows="2" placeholder="บันทึกเมื่อจบการฝึก"></textarea></label><label>ความเหนื่อย (RPE 1–10) <input id="liveRpe" type="number" min="1" max="10" inputmode="numeric" placeholder="ไม่บังคับ"></label>'+
- '<small id="live-draft-hint">บันทึกข้อความและ RPE เมื่อกดจบการฝึกเท่านั้น ถ้าออกจากหน้านี้ก่อน ข้อความและคะแนนจะหาย</small>'+
+ '<label>บันทึกก่อนจบการฝึก<textarea aria-describedby="live-draft-hint" id="liveNotes" maxlength="400" rows="2" placeholder="บันทึกเมื่อจบการฝึก">'+clean(feedback.liveNotes)+'</textarea></label><label>ความเหนื่อย (RPE 1–10) <input id="liveRpe" aria-describedby="live-draft-hint" value="'+clean(feedback.liveRpe)+'" type="number" min="1" max="10" inputmode="numeric" placeholder="ไม่บังคับ"></label>'+
+ '<small id="live-draft-hint">บันทึกข้อความและ RPE เมื่อกดจบการฝึกเท่านั้น สลับหน้าในแอปได้ แต่ถ้ารีโหลดหรือปิดแท็บ ข้อความและคะแนนจะหาย</small>'+
  '<button type="button" class="btn primary" data-live="finish">'+(full?"บันทึกว่าเสร็จแล้ว ✓":"บันทึกที่ทำไป (Partial)")+'</button>'+
  '<div class="live-secondary-actions"><button class="btn subtle" type="button" data-live="pause">'+(l.runningSince?"หยุดนาฬิกาชั่วคราว":"เดินนาฬิกาต่อ")+'</button><button class="btn danger" type="button" data-live="cancel">ยกเลิก Live Workout</button></div></div>'+
  '<p class="help">หากปิดเว็บหรือกลับหน้าแรก งานที่กดเช็กไว้จะยังอยู่ในโปรไฟล์ สามารถกลับมาฝึกต่อได้ เวลาจับจากนาฬิกาในเครื่อง ไม่ใช่การจับเวลา Sprint อัตโนมัติ</p></div>';

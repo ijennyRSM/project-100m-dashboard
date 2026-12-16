@@ -96,3 +96,37 @@ test('completed live receipt includes checked totals, no invented rating or dupl
  await expect(notice).toContainText('จับเวลา 0 เที่ยว');
  expect(await page.evaluate(()=>[window.P100Live.get(),window.P100.activePlan().records.map(r=>r.status)])).toEqual([null,['completed']]);
 });
+
+test('unfinished feedback stays only in this live instance across navigation', async({page})=>{
+ await page.route('**/*',r=>new URL(r.request().url()).origin===(process.env.BASE_URL||'http://127.0.0.1:5500')?r.continue():r.abort());
+ const state=fixture();state.profiles[0].plans[0].records=[];
+ await page.addInitScript(s=>{
+   const key='project100m-v2:guest';
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(s));
+   localStorage.setItem('project100m-v2:legacy-migrated','1');
+ },state);
+ await page.goto('/');
+ const start=()=>page.locator('[data-action=openLive]').first().click();
+ const resume=()=>page.locator('[data-action=resumeLive]').first().click();
+ const notes=page.locator('#liveNotes'),rpe=page.locator('#liveRpe');
+ const sample='pending-qa </textarea><b id="qa-injection">test</b> & "';
+ await start();
+ await notes.fill(sample);
+ await rpe.fill('8');
+ await page.locator('[data-live=pause]').click();
+ await page.locator('[data-page=home]:visible').first().click();
+ await resume();
+ await expect(notes).toHaveValue(sample);
+ await expect(rpe).toHaveValue('8');
+ await expect(page.locator('#qa-injection')).toHaveCount(0);
+ expect(await page.evaluate(()=>[JSON.stringify(localStorage),JSON.stringify(sessionStorage),JSON.stringify(window.P100Live.get())].join(''))).not.toContain('pending-qa');
+ await page.reload();
+ await resume();
+ await expect(notes).toHaveValue('');
+ await expect(rpe).toHaveValue('');
+ await notes.fill('pending-qa');
+ page.once('dialog',d=>d.accept());
+ await page.locator('[data-live=cancel]').click();
+ await start();
+ await expect(notes).toHaveValue('');
+});
