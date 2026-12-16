@@ -1,0 +1,102 @@
+import {test,expect} from '@playwright/test';
+import {fixture} from './platform-fixture.mjs';
+
+test.beforeEach(async({page})=>{
+  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  const state=fixture();
+  state.profiles[0].plans[0].records=[];
+  state.profiles[0].recovery=[{date:'2026-01-02',sleep:6,extra:'synthetic'}];
+  await page.addInitScript(s=>{
+    const k='project100m-v2:guest';
+    if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s));
+    localStorage.setItem('project100m-v2:legacy-migrated','1');
+  },state);
+  await page.goto('/');
+});
+
+async function refuse(page,action){
+  const snapshot=()=>page.evaluate(()=>[window.P100.profile(),localStorage.getItem('project100m-v2:guest')]);
+  const before=await snapshot();
+  await page.evaluate(()=>{
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='project100m-v2:guest'){
+        Storage.prototype.setItem=original;
+        throw new DOMException('synthetic','QuotaExceededError');
+      }
+      return original.call(this,key,value);
+    };
+  });
+  const alerts=[];
+  const handler=async d=>{alerts.push(d.type());await d.accept()};
+  page.on('dialog',handler);
+  await action();
+  page.off('dialog',handler);
+  expect(alerts).toEqual(['alert']);
+  expect(await snapshot()).toEqual(before);
+}
+
+const start=page=>page.locator('[data-action=openLive]').first().click();
+test('rejected Live start does not leave a session',async({page})=>{
+  await refuse(page,()=>start(page));
+  await start(page);
+  await expect(page.locator('#liveNotes')).toBeVisible();
+});
+test('rejected Live edits preserve the session and timed retry',async({page})=>{
+  await start(page);
+  await page.locator('#liveNotes').fill('keep me');
+  for(const action of ['pause','next','goto']){
+    await refuse(page,()=>page.locator('[data-live='+action+']').nth(action==='goto'?1:0).click());
+  }
+  await page.evaluate(()=>window.P100Live.next());
+  await page.locator('#repSeconds').fill('5.43');
+  await page.locator('#repMethod').selectOption('manual');
+  const mark=()=>page.locator('[data-live=mark]').click();
+  await refuse(page,mark);
+  await expect(page.locator('#repSeconds')).toHaveValue('5.43');
+  await expect(page.locator('#liveNotes')).toHaveValue('keep me');
+  await mark();
+  await refuse(page,()=>page.locator('[data-live=undo]').click());
+  await page.reload();
+  const step=await page.evaluate(()=>window.P100Live.get().steps[1]);
+  expect(step.done).toBe(1);
+  expect(step.timings).toHaveLength(1);
+  expect(step.timings[0].seconds).toBe(5.43);
+});
+test('rejected drill restores checkbox and count',async({page})=>{
+  await start(page);
+  await page.locator('.drill-guide > summary').click();
+  await page.locator('.drill summary').first().click();
+  const first=page.locator('[data-drill]').first();
+  await refuse(page,()=>first.click());
+  await expect(first).not.toBeChecked();
+  await expect(page.locator('#drill-total')).toContainText('0');
+  await first.check();
+  await expect(page.locator('#drill-total')).toContainText('1');
+});
+test('rejected recovery edit keeps old fields and retries once',async({page})=>{
+  await page.locator('[data-page=recovery]:visible').first().click();
+  const form=page.locator('#recoveryForm');
+  await form.locator('[name=date]').fill('2026-01-02');
+  await form.locator('[name=sleep]').fill('7.5');
+  const save=()=>form.locator('[type=submit]').click();
+  await refuse(page,save);
+  await expect(form.locator('[name=sleep]')).toHaveValue('7.5');
+  await save();
+  await page.reload();
+  expect(await page.evaluate(()=>window.P100.profile().recovery)).toEqual([
+    expect.objectContaining({sleep:7.5,extra:'synthetic',date:'2026-01-02'})
+  ]);
+});
+
+test('rejected sleep goal does not leak into the next save',async({page})=>{
+  await page.locator('[data-page=recovery]:visible').first().click();
+  const form=page.locator('#sleepGoalForm');
+  await form.locator('[name=goal]').fill('8.5');
+  const save=()=>form.locator('[type=submit]').click();
+  await refuse(page,save);
+  await expect(form.locator('[name=goal]')).toHaveValue('8.5');
+  await save();
+  await page.reload();
+  expect(await page.evaluate(()=>window.P100.profile().sleepGoalHours)).toBe(8.5);
+});

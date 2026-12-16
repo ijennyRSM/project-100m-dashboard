@@ -26,10 +26,24 @@ function start(key){
   if(p.activeLive.planId===plan.id&&p.activeLive.key===s.key)return p.activeLive;
   throw Error("มี Workout ที่กำลังฝึกค้างอยู่ ให้กลับไปจบหรือยกเลิกก่อนเริ่มรายการใหม่");
  }
+ const previous=p.activeLive;
  p.activeLive={version:1,planId:plan.id,key:s.key,title:s.title,startedAt:iso(),runningSince:iso(),elapsedMs:0,index:0,steps:stepsFor(s),restUntil:null,createdBy:"live-workout",updatedAt:iso()};
- A.store();return p.activeLive;
+ if(A.store())return p.activeLive;
+ if(previous===undefined)delete p.activeLive;
+ else p.activeLive=previous;
+ return null;
 }
-function touch(l){l.updatedAt=iso();A.store();return l}
+// Keep the session reference used by the feedback draft. Edits replace
+// nested arrays (timings and checkedDrills), never mutate them in place.
+function edit(l,change){
+ const before={...l,steps:l.steps.map(step=>({...step}))};
+ change();
+ l.updatedAt=iso();
+ if(A.store())return l;
+ for(const key of Object.keys(l))if(!Object.hasOwn(before,key))delete l[key];
+ Object.assign(l,before);
+ return null;
+}
 function activeStep(){const l=get();return l?.steps?.[l.index]||null;}
 // Preserve version 1 running deadlines. Keep only paused remaining time across reloads.
 const clock=window.P100restclock;
@@ -53,7 +67,7 @@ function extendRest(){
  const t=now(),c=restState(l);
  if(clock.remaining(c,t)>3570)throw Error("เพิ่มเวลาพักได้สูงสุด 60 นาที");
  const extended=clock.extend(c,30,t);
- storeRest(l,l.runningSince?extended:clock.pause(extended,t));touch(l);
+ return edit(l,()=>storeRest(l,l.runningSince?extended:clock.pause(extended,t)));
 }
 function warmupPanel(step){
  const picked=Array.isArray(step.checkedDrills)?step.checkedDrills:[];
@@ -72,11 +86,13 @@ document.addEventListener('change',event=>{
  const step=activeStep(),cards=window.P100warmupcards.cards,card=cards[Number(input.dataset.drill)];
  if(step?.kind!=='warmup'||!card||card.needsCoachClarification)return;
  const old=Array.isArray(step.checkedDrills)?step.checkedDrills:[];
- step.checkedDrills=cards.filter(c=>!c.needsCoachClarification&&(c===card?input.checked:old.includes(c.name))).map(c=>c.name);
- document.getElementById('drill-total').textContent='เลือกแล้ว '+step.checkedDrills.length;
+ const selected=cards.filter(c=>!c.needsCoachClarification&&(c===card?input.checked:old.includes(c.name))).map(c=>c.name);
  const open=[...document.querySelectorAll('.drill')].map(el=>el.open);
  const fields=['liveRpe','liveNotes'].map(id=>[id,document.getElementById(id)?.value]);
- touch(get());
+ if(!edit(get(),()=>{step.checkedDrills=selected})){
+   input.checked=old.includes(card.name);
+   return;
+ }
  const panel=document.querySelector('.drill-guide');
  if(!panel)return;
  panel.open=true;
@@ -87,24 +103,44 @@ document.addEventListener('change',event=>{
 function mark(timing){
  const l=get(),s=activeStep();if(!l||!s)throw Error("ยังไม่ได้เริ่ม Workout");
  if(s.done>=s.total)return l;
- if(timing&&s.kind==="sprint"){
-   s.timings=window.P100repbook.record(s.timings||[],{rep:s.done+1,meters:s.meters,seconds:timing.seconds,method:timing.method});
- }
- s.done++;if(s.restSeconds>0&&s.done<s.total)beginRest(l,s.restSeconds);
- else clearRest(l);
- return touch(l);
+ return edit(l,()=>{
+   if(timing&&s.kind==="sprint"){
+     s.timings=window.P100repbook.record(s.timings||[],{rep:s.done+1,meters:s.meters,seconds:timing.seconds,method:timing.method});
+   }
+   s.done++;if(s.restSeconds>0&&s.done<s.total)beginRest(l,s.restSeconds);
+   else clearRest(l);
+ });
 }
-function undo(){const l=get(),s=activeStep();if(!l||!s)return;if(s.done>0){s.done--;if(Array.isArray(s.timings))s.timings=s.timings.filter(x=>x.rep<=s.done)}clearRest(l);touch(l)}
-function next(){const l=get();if(!l)return;if(l.index<l.steps.length-1)l.index++;clearRest(l);touch(l)}
-function previous(){const l=get();if(!l)return;if(l.index>0)l.index--;clearRest(l);touch(l)}
+function undo(){
+ const l=get(),s=activeStep();if(!l||!s)return;
+ return edit(l,()=>{
+   if(s.done>0){
+     s.done--;
+     if(Array.isArray(s.timings))s.timings=s.timings.filter(x=>x.rep<=s.done);
+   }
+   clearRest(l);
+ });
+}
+function goTo(index){
+ const l=get();
+ if(!l||!Number.isInteger(index)||index<0||index>=l.steps.length)return;
+ return edit(l,()=>{l.index=index;clearRest(l)});
+}
+function next(){const l=get();if(l)return goTo(Math.min(l.index+1,l.steps.length-1))}
+function previous(){const l=get();if(l)return goTo(Math.max(0,l.index-1))}
 function togglePause(){
  const l=get();if(!l)return;
- if(l.restUntil||l.pausedRestMs!=null)storeRest(l,l.runningSince?clock.pause(restState(l),now()):clock.resume(restState(l),now()));
- if(l.runningSince){l.elapsedMs=startedMs(l);l.runningSince=null;l.pauseStartedAt=iso()}else{l.runningSince=iso();l.pauseStartedAt=null;}
- return touch(l);
+ return edit(l,()=>{
+   if(l.restUntil||l.pausedRestMs!=null)storeRest(l,l.runningSince?clock.pause(restState(l),now()):clock.resume(restState(l),now()));
+   if(l.runningSince){l.elapsedMs=startedMs(l);l.runningSince=null;l.pauseStartedAt=iso()}
+   else{l.runningSince=iso();l.pauseStartedAt=null}
+ });
 }
-function skipRest(){const l=get();if(l){clearRest(l);touch(l)}}
-function setRest(seconds){const l=get();if(!l)return;if(seconds)beginRest(l,Math.max(5,Math.min(seconds,600)));else clearRest(l);touch(l)}
+function skipRest(){return setRest(0)}
+function setRest(seconds){
+ const l=get();if(!l)return;
+ return edit(l,()=>seconds?beginRest(l,Math.max(5,Math.min(seconds,600))):clearRest(l));
+}
 function cancel(){
  const p=A.profile(),l=get();
  if(!l)return false;
@@ -194,7 +230,7 @@ function repList(rows){
   return '<ul class="rep-list">'+items.map(x=>'<li>เที่ยว '+x.rep+' · '+x.meters+' m · <strong>'+x.seconds.toFixed(2)+' s</strong> · '+methods[x.method]+'</li>').join('')+'</ul>';
  }catch{return ''}
 }
-const API={repList,get,session,stepsFor,start,mark,undo,next,previous,togglePause,skipRest,setRest,extendRest,cancel,finish,fmt,ticks,render};
+const API={repList,get,session,stepsFor,start,mark,undo,goTo,next,previous,togglePause,skipRest,setRest,extendRest,cancel,finish,fmt,ticks,render};
 window.P100Live=API;
 if(typeof document!=="undefined"&&typeof setInterval==="function")setInterval(ticks,1000);
 })();

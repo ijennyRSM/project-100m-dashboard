@@ -173,7 +173,7 @@ function info(message){notice=message;render();window.scrollTo({top:0,behavior:"
 async function handleAction(el){const a=el.dataset.action;try{
 if(a==="openPlans"){draftWorkout={};show("plans")}
 else if(a==="resumeLive"){const l=window.P100Live?.get();if(!l)return;show("live");}
-else if(a==="openLive"){const L=window.P100Live;if(!L)throw Error("Live Workout ยังโหลดไม่สำเร็จ");L.start(el.dataset.key);show("live")}
+else if(a==="openLive"){const L=window.P100Live;if(!L)throw Error("Live Workout ยังโหลดไม่สำเร็จ");if(L.start(el.dataset.key))show("live")}
 else if(a==="openHistory")show("history");
 else if(a==="openWorkout"){chosenKey=el.dataset.key||A.planOverview(A.activePlan())?.next?.key;mode="quick";draftWorkout={};show("workout")}
 else if(a==="startPlan"){const id=el.dataset.template;if(A.activePlan()&&!confirm("เริ่มโปรแกรมใหม่? โปรแกรมเดิมยังเก็บไว้ในรายการ Plans สามารถสลับกลับได้"))return;A.startPlan(id);chosenBlock=1;show("plans");info("เริ่มโปรแกรมใหม่แล้ว เลือก Session เพื่อดูรายละเอียดได้เลย")}
@@ -202,7 +202,7 @@ function handleLive(el){
   else if(action==="undo")L.undo();
   else if(action==="next")L.next();
   else if(action==="previous")L.previous();
-  else if(action==="goto"){const l=L.get(),idx=Number(el.dataset.index);if(l&&Number.isInteger(idx)&&idx>=0&&idx<l.steps.length){l.index=idx;L.skipRest()}}
+  else if(action==="goto")L.goTo(Number(el.dataset.index));
   else if(action==="pause")L.togglePause();
   else if(action==="rest")L.setRest(Number(el.dataset.seconds)||90);
   else if(action==="extendrest")L.extendRest();
@@ -231,8 +231,16 @@ app.addEventListener("change",e=>{if(e.target.dataset.activityFilter){const fiel
 if(e.target.id==="switchProfile"){A.selectProfile(e.target.value);chosenKey=null;chosenBlock=1;show("home")}else if(e.target.id==="planSelect"){A.selectPlan(e.target.value);chosenBlock=1;render()}else if(e.target.id==="restoreFile"){const file=e.target.files?.[0];if(!file)return;if(!confirm("Restore จะแทนข้อมูลในโปรไฟล์ทั้งหมด ต้องการทำต่อหรือไม่?"))return;file.text().then(t=>{A.restore(t);show("home");info("กู้คืนข้อมูล V2 สำเร็จ")}).catch(err=>alert("Restore ไม่สำเร็จ: "+err.message))}});
 app.addEventListener("submit",async e=>{e.preventDefault();const form=e.target,values=Object.fromEntries(new FormData(form));try{
 if(form.id==="activityFilters"){window.P100Platform.setFilters({...values,limit:30});render();document.querySelector('#activityFilters input[name="q"]')?.focus();return}
-if(form.id==="sleepGoalForm"){const g=Number(values.goal);if(!Number.isFinite(g)||g<5||g>11){alert("กรุณาใส่เป้าหมาย 5–11 ชั่วโมง");return}A.profile().sleepGoalHours=g;A.store();info("บันทึกเป้าหมายการนอน "+g+" ชั่วโมงแล้ว")}
-if(form.id==="recoveryForm"){A.recordRecovery(values);info("บันทึกข้อมูล Recovery เรียบร้อย");}
+if(form.id==="sleepGoalForm"){const g=Number(values.goal);if(!Number.isFinite(g)||g<5||g>11){alert("กรุณาใส่เป้าหมาย 5–11 ชั่วโมง");return}
+const person=A.profile(),prior=person.sleepGoalHours;
+person.sleepGoalHours=g;
+if(!A.store()){
+ if(prior===undefined)delete person.sleepGoalHours;
+ else person.sleepGoalHours=prior;
+ return;
+}
+info("บันทึกเป้าหมายการนอน "+g+" ชั่วโมงแล้ว")}
+if(form.id==="recoveryForm"){if(A.recordRecovery(values))info("บันทึกข้อมูล Recovery เรียบร้อย");}
 if(form.id==="renameForm"){A.renameProfile(values.name);info("แก้ไขชื่อโปรไฟล์แล้ว");}
 if(form.id==="addProfileForm"){A.addProfile(values.name);show("home");info("สร้างโปรไฟล์แล้ว คุณสามารถเลือกโปรแกรมที่ต่างจากคนอื่นได้");}
 if(form.id==="signInForm"){await A.signIn(values.email);info("ส่งลิงก์เข้าสู่ระบบแล้ว กรุณาตรวจอีเมล")}

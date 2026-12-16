@@ -2989,7 +2989,13 @@ if(!persistState(false)){
   throw Error("บันทึกการฝึกไม่สำเร็จ ตรวจสอบพื้นที่จัดเก็บแล้วลองอีกครั้งก่อนปิดหน้านี้");
 }
 return r}
-function recordRecovery(val){const p=profile(),d=val.date||day(),previous=p.recovery.find(x=>x.date===d)||{},r={...previous,date:d,updatedAt:iso(),source:"manual-check-in"};for(const key of ["sleep","rhr","hrv","fatigue","soreness","weight"]){if(val[key]!==undefined&&val[key]!==null&&val[key]!=="")r[key]=num(val[key])}if(val.notes!==undefined&&val.notes!=="")r.notes=String(val.notes).slice(0,1000);p.recovery=p.recovery.filter(x=>x.date!==d);p.recovery.push(r);p.recovery.sort((a,b)=>b.date.localeCompare(a.date));store()}
+function recordRecovery(val){const p=profile(),d=val.date||day(),previous=p.recovery.find(x=>x.date===d)||{},r={...previous,date:d,updatedAt:iso(),source:"manual-check-in"};for(const key of ["sleep","rhr","hrv","fatigue","soreness","weight"]){if(val[key]!==undefined&&val[key]!==null&&val[key]!=="")r[key]=num(val[key])}if(val.notes!==undefined&&val.notes!=="")r.notes=String(val.notes).slice(0,1000);
+const prior=p.recovery;
+p.recovery=[...prior.filter(x=>x.date!==d),r].sort((a,b)=>b.date.localeCompare(a.date));
+if(store())return true;
+p.recovery=prior;
+return false;
+}
 function history(){const p=profile();const out=[];for(const plan of p.plans){const map=new Map(sessionsFor(plan).map(s=>[s.key,s]));for(const rec of plan.records)out.push({...rec,title:map.get(rec.key)?.title||rec.key,template:planTemplate(plan)?.name||""})}return out.sort((a,b)=>b.at.localeCompare(a.at))}
 function lastHardSprint(){return history().find(x=>x.status==="completed"&&/Sprint|100M/.test(x.title))}
 function readiness(session){const messages=[];if(!session)return messages;
