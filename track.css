@@ -63,3 +63,18 @@
 .drill-guide summary span,.drill-guide summary small{display:inline-block;background:#dcf5d8;color:#174737;border-radius:12px;padding:3px 8px;font-size:12px}
 .drill{border-top:1px solid var(--line)}
 .drill-guide p{font-size:14px;line-height:1.7}
+
+.journal-insights{display:grid;gap:16px;align-items:start;margin-bottom:16px}
+.journal-insights:empty{display:none}
+@media(min-width:1050px){.journal-insights:has(.training-month){grid-template-columns:minmax(0,1fr) minmax(346px,40%)}}
+.month-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.month-head h2{margin:0;font-size:18px;color:var(--text)}
+.month-head select{width:auto;min-height:44px;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:12px;padding:0 8px}
+[data-theme=dark] .month-head select{color-scheme:dark}
+.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 14px;font-size:14px;font-variant-numeric:tabular-nums;text-align:center}
+.month-grid span{border-radius:9px;min-height:32px;display:grid;place-content:center;background:rgba(121,145,137,.11)}
+.month-grid .trained{background:#b3f579;color:#102919;font-weight:800}
+.month-grid .trained small{font-size:11px;color:inherit;line-height:1.1}
+.month-grid span:empty{background:none}
+.training-month>small{display:block;line-height:1.6}
+.rep-summary{margin-top:24px}

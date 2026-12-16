@@ -103,5 +103,11 @@ test('quick log Partial and Completed, recovery check-in and Live draft still wo
   expect(await page.evaluate(() => window.P100.profile().recovery[0].sleep)).toBe(7.5);
   await go(page, 'settings');
   await expect(page.locator('#healthFileV2')).toBeAttached();
-  await expect(page.locator('#signInForm')).toBeVisible();
+  if (process.env.LOCAL_ONLY === '1') {
+    await expect(page.getByText('ยังไม่ได้เปิด Cloud Sync', {exact:true})).toBeVisible();
+    await expect(page.locator('#signInForm')).toHaveCount(0);
+    expect(await page.evaluate(()=>window.PROJECT100M_CONFIG)).toEqual({});
+  } else {
+    await expect(page.locator('#signInForm')).toBeVisible();
+  }
 });

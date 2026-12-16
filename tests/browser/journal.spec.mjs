@@ -1,0 +1,53 @@
+import {test,expect} from '@playwright/test';
+import {fixture} from './platform-fixture.mjs';
+
+async function openJournal(page,mutate){
+  await page.route('**/*',r=>new URL(r.request().url()).origin===(process.env.BASE_URL || 'http://127.0.0.1:5500')?r.continue():r.abort());
+  const state=fixture();
+  mutate(state.profiles[0].plans[0].records);
+  await page.addInitScript(s=>{
+    localStorage.setItem('project100m-v2:guest',JSON.stringify(s));
+    localStorage.setItem('project100m-v2:legacy-migrated','1');
+  },state);
+  await page.goto('/#history');
+}
+test('calendar counts valid training dates once per day and respects filters',async({page},info)=>{
+  await openJournal(page,rows=>{
+    for(const r of rows)r.date='2024-02-29';
+    rows.push({...rows[0],id:'jan',date:'2024-01-01'},{...rows[0],id:'invalid',date:'2024-04-31'});
+  });
+  const month=page.locator('.training-month');
+  await expect(month.locator('select')).toHaveValue('2024-02');
+  await expect(month.locator('.trained')).toHaveText('29×2');
+  await expect(month.locator('.month-total')).toHaveText('1 วันที่ฝึก · 2 ครั้ง');
+  await expect(month.locator('span[role=img]')).toHaveCount(29);
+  await month.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  if(process.env.OUT)await month.screenshot({scale:'css',path:process.env.OUT+'/month-'+info.project.name+'.png'});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await month.locator('select').selectOption('2024-01');
+  await expect(month.locator('.trained')).toHaveText('1');
+  for(const status of ['partial','skipped']){
+    await page.locator('#activityFilters select[name=status]').selectOption(status);
+    await page.locator('#activityFilters button[type=submit]').click();
+    if(status==='partial')await expect(month.locator('.trained')).toHaveText('29');
+    else await expect(month).toHaveCount(0);
+  }
+});
+for(const duplicate of [false,true])test('rep groups separate distance and timing, duplicate='+duplicate,async({page},info)=>{
+  await openJournal(page,rows=>{
+    rows.splice(1);
+    rows[0].repTimes=[[20,4,'manual'],[20,5,'manual'],[20,3,'gps'],[30,6,'manual']]
+      .map(([meters,seconds,method],i)=>({rep:duplicate?1:i+1,meters,seconds,method}));
+  });
+  await page.locator('.activity-row').filter({hasText:'Sprint A'}).first().click();
+  await expect(page.locator('.activity-facts')).toBeVisible();
+  const cards=page.locator('.rep-summary .platform-metric');
+  await expect(cards).toHaveCount(duplicate?0:3);
+  if(duplicate)return;
+  await expect(cards.first().locator('strong')).toHaveText('4.00 s');
+  await expect(cards.first()).toContainText('เฉลี่ย 4.50 s · ช่วงต่าง 1.00 s');
+  await expect(cards.nth(1)).toContainText('GPS');
+  await expect(cards.last()).toContainText('มีเวลาเดียว');
+  await page.locator('.rep-summary').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  if(process.env.OUT)await page.locator('.rep-summary').screenshot({scale:'css',path:process.env.OUT+'/reps-'+info.project.name+'.png'});
+});
