@@ -207,7 +207,7 @@ function handleLive(el){
   else if(action==="rest")L.setRest(Number(el.dataset.seconds)||90);
   else if(action==="extendrest")L.extendRest();
   else if(action==="skiprest")L.skipRest();
-  else if(action==="cancel"){if(!confirm("ยกเลิก Live Workout นี้? รายการที่เช็กไว้จะถูกลบ แต่ประวัติการฝึกเดิมไม่ถูกลบ"))return;L.cancel();show("home")}
+  else if(action==="cancel"){if(!confirm("ยกเลิก Live Workout นี้? รายการที่เช็กไว้จะถูกลบ แต่ประวัติการฝึกเดิมไม่ถูกลบ"))return;if(L.cancel())show("home")}
   else if(action==="finish"){
     const l=L.get();if(!l)return;const full=l.steps.every(s=>s.done>=s.total);
     const rpe=document.getElementById("liveRpe")?.value||"";

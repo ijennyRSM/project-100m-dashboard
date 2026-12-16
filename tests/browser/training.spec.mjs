@@ -107,3 +107,28 @@ for(const live of [true,false])test('failed session write keeps draft and permit
   expect(records[0].status).toBe(live?'partial':'skipped');
   expect(await page.evaluate(()=>window.P100Live.get())).toBeNull();
 });
+
+test('cancel stays in Live when storage refuses removal',async({page})=>{
+  await page.locator('[data-action=openLive]').first().click();
+  await page.locator('#liveNotes').fill('unsaved-synthetic');
+  await page.evaluate(()=>{
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='project100m-v2:guest'){
+        Storage.prototype.setItem=original;
+        throw new DOMException('synthetic','QuotaExceededError');
+      }
+      return original.call(this,key,value);
+    };
+  });
+  const events=[];
+  page.on('dialog',async d=>{events.push(d.type());await d.accept()});
+  const cancel=page.locator('[data-live=cancel]');
+  await cancel.click();
+  expect(events).toEqual(['confirm','alert']);
+  await expect(page.locator('#liveNotes')).toHaveValue('unsaved-synthetic');
+  expect(await page.evaluate(()=>!!window.P100Live.get())).toBe(true);
+  await cancel.click();
+  await page.reload();
+  expect(await page.evaluate(()=>window.P100Live.get())).toBeNull();
+});

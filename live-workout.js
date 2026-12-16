@@ -105,7 +105,13 @@ function togglePause(){
 }
 function skipRest(){const l=get();if(l){clearRest(l);touch(l)}}
 function setRest(seconds){const l=get();if(!l)return;if(seconds)beginRest(l,Math.max(5,Math.min(seconds,600)));else clearRest(l);touch(l)}
-function cancel(){const l=get();if(!l)return;A.profile().activeLive=null;A.store()}
+function cancel(){
+ const p=A.profile(),l=get();
+ if(!l)return false;
+ p.activeLive=null;
+ if(!A.store()){p.activeLive=l;return false}
+ return true;
+}
 function progressText(l){
  const finished=l.steps.filter(step=>step.done>=step.total).length;
  const parts=['ทำครบ '+finished+'/'+l.steps.length+' ขั้นตอน'];
