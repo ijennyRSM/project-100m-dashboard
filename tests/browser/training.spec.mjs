@@ -31,3 +31,21 @@ test('skip requires confirmation and cancel keeps draft and progression',async({
   expect(await read()).toEqual(['w1-2',1]);
 });
 
+test('legacy plans retain progression and new plans pin an isolated prescription',async({page})=>{
+  const result=await page.evaluate(()=>{
+    const a=window.P100,p=a.activePlan();
+    delete p.templateVersion;
+    const original=a.sessionsFor(p)[0];
+    a.recordSession(original.key,{status:'completed'});
+    const saved=JSON.stringify(p);
+    const other=a.startPlan('run5k');
+    const future={...p,templateVersion:99};
+    a.sessionsFor(p)[0].title='mutated';
+    a.templates[0].blocks=0;
+    return [JSON.stringify(p)===saved,a.planOverview(p).next.key,a.history()[0].title===original.title,
+      other.templateVersion,a.sessionsFor(future).length,a.sessionsFor(other).length];
+  });
+  expect(result).toEqual([true,'w1-2',true,1,0,24]);
+  await page.reload();
+  expect(await page.evaluate(()=>[window.P100.activePlan().templateVersion,window.P100.history().length])).toEqual([1,1]);
+});

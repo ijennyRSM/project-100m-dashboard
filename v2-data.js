@@ -19,7 +19,7 @@ const strengthB=[{name:"Split Squat",sets:2,reps:"8/ข้าง"},{name:"Glute 
 function workout(key,block,slot,title,kind,summary,details,exercises,minutes){
 return {key,block,slot,title,kind,summary,details,exercises:exercises||[],minutes:minutes||30};
 }
-function buildSessions(templateId){
+function buildV1(templateId){
 const t=templates.find(x=>x.id===templateId);if(!t)return[];
 const result=[];
 for(let w=1;w<=t.blocks;w++){
@@ -52,7 +52,22 @@ result.push(workout("w"+w+"-3",w,3,"Easy Cardio","easy","20–35 นาที","
 }
 }return result;
 }
-function blankState(name){const id=uid(),planId=uid();return {version:2,activeProfileId:id,profiles:[{id,name:name||"Athlete",plans:[{id:planId,templateId:"sprint100",startedAt:iso(),records:[]}],activePlanId:planId,recovery:[],legacyWorkouts:[],legacyHealth:{}}],createdAt:iso(),updatedAt:iso()}}
+// Append versions, never edit a released builder. Legacy plans resolve to v1.
+const catalog=new Map(templates.map(t=>[t.id,new Map([[1,{
+  template:Object.freeze({...t}),sessions:JSON.stringify(buildV1(t.id))
+}]])]));
+const currentVersion=id=>catalog.get(id)?.size;
+function prescription(plan){
+  return catalog.get(plan.templateId)?.get(plan.templateVersion??1);
+}
+function sessionsFor(plan){
+  const entry=prescription(plan);
+  return entry?JSON.parse(entry.sessions):[];
+}
+function buildSessions(templateId){
+  return sessionsFor({templateId,templateVersion:currentVersion(templateId)});
+}
+function blankState(name){const id=uid(),planId=uid();return {version:2,activeProfileId:id,profiles:[{id,name:name||"Athlete",plans:[{id:planId,templateId:"sprint100",templateVersion:currentVersion("sprint100"),startedAt:iso(),records:[]}],activePlanId:planId,recovery:[],legacyWorkouts:[],legacyHealth:{}}],createdAt:iso(),updatedAt:iso()}}
 function load(namespace){try{const raw=localStorage.getItem(PREFIX+namespace);if(raw){const val=JSON.parse(raw);if(val&&Array.isArray(val.profiles)&&val.version===2)return val}}catch(e){console.warn("V2 storage invalid",e)}return blankState()}
 let namespace="guest",state=load(namespace),cloud=null,cloudUser=null,cloudRevision=0,cloudStatus="local",syncBusy=false,syncPending=false,cloudReady=false;
 const listeners=new Set();
@@ -61,11 +76,11 @@ function store(){state.updatedAt=iso();try{localStorage.setItem(PREFIX+namespace
 function profiles(){return state.profiles}
 function profile(){return state.profiles.find(x=>x.id===state.activeProfileId)||state.profiles[0]}
 function activePlan(){const p=profile();return p&&p.plans.find(x=>x.id===p.activePlanId)}
-function planTemplate(pl){return pl?templates.find(x=>x.id===pl.templateId):null}
+function planTemplate(pl){return pl?(prescription(pl)?.template??{name:"ไม่รองรับแผนรุ่นนี้",blocks:0}):null}
 function marked(plan){const m=new Map();if(plan)for(const r of plan.records||[])m.set(r.key,r);return m}
-function planOverview(plan){if(!plan)return null;const ss=buildSessions(plan.templateId),m=marked(plan),completed=ss.filter(s=>m.get(s.key)?.status==="completed").length,skipped=ss.filter(s=>m.get(s.key)?.status==="skipped").length,next=ss.find(s=>!["completed","skipped"].includes(m.get(s.key)?.status));return {sessions:ss,completed,skipped,total:ss.length,next,percent:ss.length?Math.round((completed+skipped)/ss.length*100):0,adherence:(completed+skipped)?Math.round(completed/(completed+skipped)*100):0,marked:m}}
-function sessionByKey(key){const p=activePlan();return p?buildSessions(p.templateId).find(s=>s.key===key):null}
-function startPlan(templateId){if(!templates.some(x=>x.id===templateId))throw Error("Unknown template");const p=profile(),newPlan={id:uid(),templateId,startedAt:iso(),records:[]};p.plans.push(newPlan);p.activePlanId=newPlan.id;store();return newPlan}
+function planOverview(plan){if(!plan)return null;const ss=sessionsFor(plan),m=marked(plan),completed=ss.filter(s=>m.get(s.key)?.status==="completed").length,skipped=ss.filter(s=>m.get(s.key)?.status==="skipped").length,next=ss.find(s=>!["completed","skipped"].includes(m.get(s.key)?.status));return {sessions:ss,completed,skipped,total:ss.length,next,percent:ss.length?Math.round((completed+skipped)/ss.length*100):0,adherence:(completed+skipped)?Math.round(completed/(completed+skipped)*100):0,marked:m}}
+function sessionByKey(key){const p=activePlan();return p?sessionsFor(p).find(s=>s.key===key):null}
+function startPlan(templateId){if(!templates.some(x=>x.id===templateId))throw Error("Unknown template");const p=profile(),newPlan={id:uid(),templateId,templateVersion:currentVersion(templateId),startedAt:iso(),records:[]};p.plans.push(newPlan);p.activePlanId=newPlan.id;store();return newPlan}
 function selectPlan(planId){const p=profile();if(!p.plans.some(x=>x.id===planId))return;p.activePlanId=planId;store()}
 function addProfile(name){name=String(name||"").trim().slice(0,50);if(!name)throw Error("กรุณาระบุชื่อ");const p={id:uid(),name,plans:[],activePlanId:null,recovery:[],legacyWorkouts:[],legacyHealth:{}};state.profiles.push(p);state.activeProfileId=p.id;store();return p}
 function renameProfile(name){name=String(name||"").trim().slice(0,50);if(!name)throw Error("กรุณาระบุชื่อ");profile().name=name;store()}
@@ -74,7 +89,7 @@ function recordSession(key,values){const p=activePlan(),session=sessionByKey(key
 if(status==="skipped" && values.confirmSkip!==true)throw Error("กรุณายืนยันการข้าม Session");
 if(!["completed","partial","skipped"].includes(status))throw Error("Invalid status");const r={id:uid(),key,at:iso(),status,mode:values.mode||"quick",date:values.date||day(),duration:num(values.duration),distanceKm:num(values.distanceKm),avgHr:num(values.avgHr),maxHr:num(values.maxHr),rpe:num(values.rpe),sprintSeconds:num(values.sprintSeconds),sprintMeters:num(values.sprintMeters),repsDone:num(values.repsDone),sets:values.sets||"",notes:String(values.notes||"").slice(0,2000),source:"self-reported"};p.records=p.records||[];p.records.push(r);store();return r}
 function recordRecovery(val){const p=profile(),d=val.date||day(),previous=p.recovery.find(x=>x.date===d)||{},r={...previous,date:d,updatedAt:iso(),source:"manual-check-in"};for(const key of ["sleep","rhr","hrv","fatigue","soreness","weight"]){if(val[key]!==undefined&&val[key]!==null&&val[key]!=="")r[key]=num(val[key])}if(val.notes!==undefined&&val.notes!=="")r.notes=String(val.notes).slice(0,1000);p.recovery=p.recovery.filter(x=>x.date!==d);p.recovery.push(r);p.recovery.sort((a,b)=>b.date.localeCompare(a.date));store()}
-function history(){const p=profile();const out=[];for(const plan of p.plans){const map=new Map(buildSessions(plan.templateId).map(s=>[s.key,s]));for(const rec of plan.records)out.push({...rec,title:map.get(rec.key)?.title||rec.key,template:planTemplate(plan)?.name||""})}return out.sort((a,b)=>b.at.localeCompare(a.at))}
+function history(){const p=profile();const out=[];for(const plan of p.plans){const map=new Map(sessionsFor(plan).map(s=>[s.key,s]));for(const rec of plan.records)out.push({...rec,title:map.get(rec.key)?.title||rec.key,template:planTemplate(plan)?.name||""})}return out.sort((a,b)=>b.at.localeCompare(a.at))}
 function lastHardSprint(){return history().find(x=>x.status==="completed"&&/Sprint|100M/.test(x.title))}
 function readiness(session){const messages=[];if(!session)return messages;
 const recent=profile().recovery[0];if(recent&&((recent.fatigue||0)>=4||(recent.soreness||0)>=4)&&((Date.now()-Date.parse(recent.date+"T12:00:00"))/86400000)<3)messages.push("Daily Check-in ล่าสุดระบุความล้าหรือปวดเมื่อยสูง ควรพักหรือปรับลดความหนัก");
@@ -115,6 +130,6 @@ async function initCloud(){const cfg=window.PROJECT100M_CONFIG||{};if(!cfg.url||
 try{cloud=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});const {data,error}=await cloud.auth.getSession();if(error)throw error;if(data?.session?.user)await switchCloudUser(data.session.user);else{cloudStatus="signed-out";notify()}cloud.auth.onAuthStateChange((event,session)=>{setTimeout(async()=>{if(session?.user){if(!cloudUser||cloudUser.id!==session.user.id)await switchCloudUser(session.user)}else if(event==="SIGNED_OUT"){cloudUser=null;namespace="guest";state=load("guest");cloudStatus="signed-out";notify()}},0)})}catch(e){cloudStatus="error: "+e.message;notify()}}
 async function signIn(email){if(!cloud)throw Error("ยังไม่ได้ตั้งค่า Supabase");const {error}=await cloud.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;return true}
 async function signOut(){if(!cloud)return;const {error}=await cloud.auth.signOut();if(error)throw error;cloudUser=null;namespace="guest";state=load("guest");cloudStatus="signed-out";notify()}
-const api={templates,buildSessions,num,day,iso,get state(){return state},get namespace(){return namespace},get cloudStatus(){return cloudStatus},get cloudUser(){return cloudUser},get cloudRevision(){return cloudRevision},profile,profiles,activePlan,planTemplate,planOverview,sessionByKey,startPlan,selectPlan,addProfile,renameProfile,selectProfile,recordSession,recordRecovery,history,readiness,importLegacy,backup,restore,coachReport,store,onChange:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},initCloud,signIn,signOut,sync:async()=>{syncPending=true;await sync()},pullCloud};
+const api={templates,buildSessions,sessionsFor,num,day,iso,get state(){return state},get namespace(){return namespace},get cloudStatus(){return cloudStatus},get cloudUser(){return cloudUser},get cloudRevision(){return cloudRevision},profile,profiles,activePlan,planTemplate,planOverview,sessionByKey,startPlan,selectPlan,addProfile,renameProfile,selectProfile,recordSession,recordRecovery,history,readiness,importLegacy,backup,restore,coachReport,store,onChange:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},initCloud,signIn,signOut,sync:async()=>{syncPending=true;await sync()},pullCloud};
 window.P100=api;
 })();

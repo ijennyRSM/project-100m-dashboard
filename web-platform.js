@@ -30,7 +30,7 @@
       });
     };
     for (const plan of p.plans || []) {
-      const sessions = new Map(A.buildSessions(plan.templateId).map(s => [s.key, s]));
+      const sessions = new Map(A.sessionsFor(plan).map(s => [s.key, s]));
       (plan.records || []).forEach((r, i) => add(r, 'training', plan, i, sessions.get(r.key)));
     }
     (p.appleWorkouts || []).forEach((r, i) => add(r, 'apple', null, i));
