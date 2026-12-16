@@ -79,15 +79,15 @@
 .training-month>small{display:block;line-height:1.6}
 .rep-summary{margin-top:24px}
 
-.effort-panel{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
-.effort-panel h3{font-size:16px;margin:0 0 14px;color:inherit}
-.effort-period{display:grid;grid-template-columns:1fr auto;gap:3px;margin:12px 0;font-variant-numeric:tabular-nums}
-.effort-period :is(meter,small){grid-column:1/-1}
-.effort-period meter{width:100%;height:16px}
-.effort-period meter::-webkit-meter-bar{background:#85988b33;border:none}
-.effort-period meter::-webkit-meter-optimum-value{background:#308553;border-radius:8px}
-[data-theme=dark] .effort-period meter::-webkit-meter-optimum-value{background:#b3f579}
-.effort-panel small{display:block;line-height:1.6}
+:is(.effort-panel,.timed-volume){border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+:is(.effort-panel,.timed-volume) h3{font-size:16px;margin:0 0 14px;color:inherit}
+:is(.effort-period,.volume-period){display:grid;grid-template-columns:1fr auto;gap:3px;margin:12px 0;font-variant-numeric:tabular-nums}
+:is(.effort-period,.volume-period) :is(meter,small){grid-column:1/-1}
+:is(.effort-period,.volume-period) meter{width:100%;height:16px}
+:is(.effort-period,.volume-period) meter::-webkit-meter-bar{background:#85988b33;border:none}
+:is(.effort-period,.volume-period) meter::-webkit-meter-optimum-value{background:#308553;border-radius:8px}
+[data-theme=dark] :is(.effort-period,.volume-period) meter::-webkit-meter-optimum-value{background:#b3f579}
+:is(.effort-panel,.timed-volume) small{display:block;line-height:1.6}
 
 .route-demo{margin-top:16px}
 .route-demo summary{cursor:pointer;min-height:44px;padding:12px 8px;font-weight:700;color:inherit;border:1px solid var(--line);border-radius:14px}

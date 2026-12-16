@@ -176,6 +176,28 @@
     const first = previous.toISOString().slice(0,10);
     const rows = trainingDays(records).filter(r=>r.date>=first && r.date<=end);
     if (!rows.length) return '';
+    const recent = rows.filter(r=>r.date>=start), prior = rows.filter(r=>r.date<start);
+    function timedVolume(list) {
+      let meters=0, reps=0, sessions=0;
+      for (const row of list) {
+        const times=window.P100repbook.validated(row.repTimes);
+        if (!times.length) continue;
+        sessions++;
+        reps+=times.length;
+        for (const time of times) meters+=time.meters;
+      }
+      return {meters,reps,sessions};
+    }
+    const current=timedVolume(recent), previousVolume=timedVolume(prior);
+    const ceiling=Math.max(current.meters,previousVolume.meters);
+    function volumeRow(title,stats) {
+      return `<div class="volume-period"><span>${title}</span><strong>${stats.reps?value(stats.meters,' m'):'—'}</strong>
+        ${stats.reps?`<meter min="0" max="${ceiling}" value="${stats.meters}" aria-label="ระยะเที่ยวที่จับเวลา ${title}"></meter>
+        <small>${stats.reps} เที่ยว จาก ${stats.sessions} ครั้ง</small>`:'<small>ไม่มีเที่ยวที่จับเวลา</small>'}</div>`;
+    }
+    const volume=ceiling?`<section class="timed-volume"><h3>ระยะสปรินต์ที่จับเวลา</h3>
+      ${volumeRow('7 วันล่าสุด',current)}${volumeRow('7 วันก่อนหน้า',previousVolume)}
+      <small>รวมเฉพาะเที่ยวที่บันทึกเวลาในแผน ทั้งที่ฝึกครบและทำบางส่วน ไม่รวมระยะวิ่งอื่น</small></section>`:'';
     function period(title,list) {
       const stats = window.P100efforttrend.summarize(list.map(r=>({status:r.status,minutes:r.duration,rpe:r.rpe})));
       const score = stats.weightedRpe;
@@ -185,9 +207,9 @@
         <small>${coverage}</small></div>`;
     }
     return `<section class="effort-panel"><h3>ความเหนื่อยเฉลี่ย (RPE)</h3>
-      ${period('7 วันล่าสุด',rows.filter(r=>r.date>=start))}
-      ${period('7 วันก่อนหน้า',rows.filter(r=>r.date<start))}
-      <small>ถ่วงน้ำหนักตามนาทีที่ฝึก เฉพาะบันทึกในแผนที่มีทั้งเวลาและคะแนนความเหนื่อย</small></section>`;
+      ${period('7 วันล่าสุด',recent)}
+      ${period('7 วันก่อนหน้า',prior)}
+      <small>ถ่วงน้ำหนักตามนาทีที่ฝึก เฉพาะบันทึกในแผนที่มีทั้งเวลาและคะแนนความเหนื่อย</small></section>`+volume;
   }
   function week() {
     const today = new Date(), days = [];

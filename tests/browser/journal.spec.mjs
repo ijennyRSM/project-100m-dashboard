@@ -169,3 +169,27 @@ test('daily sprint compares distinct completed days within the filter',async({pa
   await page.locator('#activityFilters button[type=submit]').click();
   await expect(panel).toHaveCount(0);
 });
+
+test('dashboard volume sums timed distances only, keeping missing weeks empty',async({page},info)=>{
+  await page.clock.setFixedTime(new Date('2025-01-02T12:00:00'));
+  await openJournal(page,rows=>{
+    const base=rows[0];
+    rows.length=0;
+    const rep={method:'manual',meters:30,seconds:5,rep:1};
+    for(const [date,status,repTimes] of [
+      ['2024-12-27','completed',[rep,{...rep,meters:60,rep:2}]],
+      ['2025-01-02','partial',[rep]],['2025-01-01','skipped',[rep]],
+      ['2024-12-26','completed',[rep,rep]],['2025-01-03','completed',[rep]],
+      ['2024-12-19','completed',[rep]],['2025-01-02','completed',null]
+    ])rows.push({...base,date,status,id:String(rows.length),repTimes});
+  });
+  await page.goto('/');
+  const panel=page.locator('.timed-volume');
+  await expect(panel.locator('strong')).toHaveText(['120 m','—']);
+  await expect(panel).toContainText('3 เที่ยว จาก 2 ครั้ง');
+  await expect(panel.locator('meter')).toHaveCount(1);
+  await expect(panel.locator('meter')).toHaveAttribute('value','120');
+  await page.locator('#theme-mode').click();
+  await panel.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  if(process.env.OUT)await panel.screenshot({scale:'css',path:process.env.OUT+'/volume-'+info.project.name+'.png'});
+});
