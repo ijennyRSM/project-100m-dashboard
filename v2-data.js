@@ -2973,11 +2973,22 @@ function planTemplate(pl){return pl?(prescription(pl)?.template??{name:"ไม�
 function marked(plan){const m=new Map();if(plan)for(const r of plan.records||[])m.set(r.key,r);return m}
 function planOverview(plan){if(!plan)return null;const ss=sessionsFor(plan),m=marked(plan),completed=ss.filter(s=>m.get(s.key)?.status==="completed").length,skipped=ss.filter(s=>m.get(s.key)?.status==="skipped").length,next=ss.find(s=>!["completed","skipped"].includes(m.get(s.key)?.status));return {unsupported:!prescription(plan),sessions:ss,completed,skipped,total:ss.length,next,percent:ss.length?Math.round((completed+skipped)/ss.length*100):0,adherence:(completed+skipped)?Math.round(completed/(completed+skipped)*100):0,marked:m}}
 function sessionByKey(key){const p=activePlan();return p?sessionsFor(p).find(s=>s.key===key):null}
-function startPlan(templateId){if(!templates.some(x=>x.id===templateId))throw Error("Unknown template");const p=profile(),newPlan={id:uid(),templateId,templateVersion:currentVersion(templateId),startedAt:iso(),records:[]};p.plans.push(newPlan);p.activePlanId=newPlan.id;store();return newPlan}
-function selectPlan(planId){const p=profile();if(!p.plans.some(x=>x.id===planId))return;p.activePlanId=planId;store()}
-function addProfile(name){name=String(name||"").trim().slice(0,50);if(!name)throw Error("กรุณาระบุชื่อ");const p={id:uid(),name,plans:[],activePlanId:null,recovery:[],legacyWorkouts:[],legacyHealth:{}};state.profiles.push(p);state.activeProfileId=p.id;store();return p}
-function renameProfile(name){name=String(name||"").trim().slice(0,50);if(!name)throw Error("กรุณาระบุชื่อ");profile().name=name;store()}
-function selectProfile(id){if(!state.profiles.some(x=>x.id===id))return;state.activeProfileId=id;store()}
+// Keep object identity for Live and other subscribers. No notification on failure.
+function saveSelection(owner,key,value,list){
+ const had=Object.hasOwn(owner,key),prior=owner[key];
+ if(list)list.push(value);
+ owner[key]=list?value.id:value;
+ if(persistState(false))return true;
+ if(list)list.pop();
+ if(had)owner[key]=prior;else delete owner[key];
+ alert("บันทึกไม่สำเร็จ กรุณาตรวจสอบพื้นที่จัดเก็บแล้วลองอีกครั้ง");
+ return false
+}
+function startPlan(templateId){if(!templates.some(x=>x.id===templateId))throw Error("Unknown template");const p=profile(),newPlan={id:uid(),templateId,templateVersion:currentVersion(templateId),startedAt:iso(),records:[]};return saveSelection(p,"activePlanId",newPlan,p.plans)?newPlan:null}
+function selectPlan(planId){const p=profile();if(!p.plans.some(x=>x.id===planId))return;return saveSelection(p,"activePlanId",planId)}
+function addProfile(name){name=String(name||"").trim().slice(0,50);if(!name)throw Error("กรุณาระบุชื่อ");const p={id:uid(),name,plans:[],activePlanId:null,recovery:[],legacyWorkouts:[],legacyHealth:{}};return saveSelection(state,"activeProfileId",p,state.profiles)?p:null}
+function renameProfile(name){name=String(name||"").trim().slice(0,50);if(!name)throw Error("กรุณาระบุชื่อ");return saveSelection(profile(),"name",name)}
+function selectProfile(id){if(!state.profiles.some(x=>x.id===id))return;return saveSelection(state,"activeProfileId",id)}
 function recordSession(key,values){const p=activePlan(),session=sessionByKey(key);if(!p||!session)throw Error("ไม่พบ Session");const status=values.status||"completed";
 if(status==="skipped" && values.confirmSkip!==true)throw Error("กรุณายืนยันการข้าม Session");
 if(!["completed","partial","skipped"].includes(status))throw Error("Invalid status");const r={id:uid(),key,at:iso(),status,mode:values.mode||"quick",date:values.date||day(),duration:num(values.duration),distanceKm:num(values.distanceKm),avgHr:num(values.avgHr),maxHr:num(values.maxHr),rpe:num(values.rpe),sprintSeconds:num(values.sprintSeconds),...(["manual","gps","electronic"].includes(values.timingMethod)&&num(values.sprintSeconds)>0&&num(values.sprintMeters)>0?{timingMethod:values.timingMethod}:{}),sprintMeters:num(values.sprintMeters),repsDone:num(values.repsDone),...(values.mode==="live"&&Array.isArray(values.repTimes)&&values.repTimes.length&&values.repTimes.length<=100?{repTimes:values.repTimes.reduce((rows,row)=>window.P100repbook.record(rows,row),[])}:{}),sets:values.sets||"",notes:String(values.notes||"").slice(0,2000),source:"self-reported"};
@@ -3026,7 +3037,7 @@ function importLegacy(force=false){
  }catch(e){console.warn(e);return false}
 }
 function backup(){return JSON.stringify(state,null,2)}
-function restore(json){const data=typeof json==="string"?JSON.parse(json):json;if(!data||data.version!==2||!Array.isArray(data.profiles)||!data.profiles.length)throw Error("ไฟล์สำรองไม่ใช่ PROJECT 100M V2");state=data;store()}
+function restore(json){const data=typeof json==="string"?JSON.parse(json):json;if(!data||data.version!==2||!Array.isArray(data.profiles)||!data.profiles.length)throw Error("ไฟล์สำรองไม่ใช่ PROJECT 100M V2");const prior=state;state=data;if(!persistState(false)){state=prior;throw Error("พื้นที่จัดเก็บไม่เพียงพอ")}}
 function coachReport(){const p=profile(),pl=activePlan(),ov=planOverview(pl),rows=history().slice(0,100),r=p.recovery.slice(0,40),lines=["# PROJECT 100M — Coach Report","Generated: "+iso(),"Profile: "+p.name,"Plan: "+(planTemplate(pl)?.name||"None"),"Completed: "+(ov?.completed||0)+"/"+(ov?.total||0),"Next: "+(ov?.next?.title||"None"),"","## Workouts"];for(const x of rows)lines.push("- "+x.date+" | "+x.title+" | "+x.status+" | RPE "+(x.rpe??"?")+" | "+(x.duration??"?")+" min | "+(x.distanceKm??"?")+" km | HR "+(x.avgHr??"?")+" bpm | 100m "+(x.sprintSeconds??"?")+" s | "+x.notes.replace(/\n/g," "));lines.push("","## Apple Health workouts (Imported; not proof of plan completion)");for(const x of (p.appleWorkouts||[]).slice(0,50))lines.push("- "+x.date+" | "+x.kind+" | "+(x.duration??"?")+" min | "+(x.distanceKm??"?")+" km | HR avg "+(x.avgHr??"?")+" bpm, max "+(x.maxHr??"?")+" bpm");lines.push("","## Recovery");for(const x of r)lines.push("- "+x.date+": sleep "+(x.sleep??"?")+"h RHR "+(x.rhr??"?")+" HRV "+(x.hrv??"?")+" fatigue "+(x.fatigue??"?")+" soreness "+(x.soreness??"?")+" "+x.notes.replace(/\n/g," "));lines.push("","Review training quality, sprint exposure, recovery and next safe progression. Do not diagnose heart conditions.");return lines.join("\n")}
 async function sync(){if(!cloud||!cloudUser||syncBusy)return;syncBusy=true;try{while(syncPending){syncPending=false;const payload=JSON.parse(JSON.stringify(state));const {data,error}=await cloud.rpc("save_training_state",{p_expected_revision:cloudRevision,p_payload:payload});if(error)throw error;if(data===null){cloudStatus="conflict";syncPending=false;notify();return}cloudRevision=Number(data);cloudStatus="synced";notify()}}catch(e){cloudStatus="error: "+e.message;notify()}finally{syncBusy=false}}
 async function pullCloud(force=false){if(!cloud||!cloudUser)throw Error("Cloud not connected");const {data,error}=await cloud.from("training_states").select("revision,payload").eq("user_id",cloudUser.id).maybeSingle();if(error)throw error;const remote=data?.payload;

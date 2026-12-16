@@ -15,7 +15,7 @@ test.beforeEach(async({page})=>{
 });
 
 async function refuse(page,action){
-  const snapshot=()=>page.evaluate(()=>[window.P100.profile(),localStorage.getItem('project100m-v2:guest')]);
+  const snapshot=()=>page.evaluate(()=>[window.P100.state,localStorage.getItem('project100m-v2:guest')]);
   const before=await snapshot();
   await page.evaluate(()=>{
     const original=Storage.prototype.setItem;
@@ -128,4 +128,56 @@ test('rejected new check-in cannot be written by an unrelated save',async({page}
   await start(page);
   await page.reload();
   expect(await page.evaluate(()=>window.P100.profile().recovery)).toEqual(before);
+});
+
+for(const form of ['renameForm','addProfileForm']){
+  test('rejected '+form+' keeps the draft and retries once',async({page})=>{
+    await page.locator('[data-page=settings]:visible').first().click();
+    const field=page.locator('#'+form+' input');
+    const submit=()=>page.locator('#'+form+' button').click();
+    await field.fill('QA retry');
+    await refuse(page,submit);
+    await expect(field).toHaveValue('QA retry');
+    await submit();
+    await page.reload();
+    expect(await page.evaluate(()=>[P100.profile().name,P100.profiles().length]))
+      .toEqual(['QA retry',form==='renameForm'?2:3]);
+  });
+}
+
+test('rejected profile switch restores the selector and owner',async({page})=>{
+  const select=page.locator('#switchProfile');
+  const change=()=>select.selectOption('qa-two');
+  await refuse(page,change);
+  await expect(select).toHaveValue('qa-one');
+  await change();
+  await page.reload();
+  await expect(select).toHaveValue('qa-two');
+});
+
+test('rejected plan creation and switching leave no phantom plans',async({page})=>{
+  const startPlan=()=>page.evaluate(()=>P100.startPlan('sprint100'));
+  await refuse(page,startPlan);
+  const plan=await startPlan();
+  await refuse(page,()=>page.evaluate(()=>P100.selectPlan('qa-plan')));
+  await page.reload();
+  expect(await page.evaluate(()=>[P100.activePlan().id,P100.profile().plans.length])).toEqual([plan.id,2]);
+  await page.evaluate(()=>P100.selectPlan('qa-plan'));
+  await page.reload();
+  expect(await page.evaluate(()=>P100.activePlan().id)).toBe('qa-plan');
+});
+
+test('refused restore keeps original profile references on next save',async({page})=>{
+  const result=await page.evaluate(()=>{
+    const original=Storage.prototype.setItem, prior=P100.profile();
+    Storage.prototype.setItem=()=>{throw Error('synthetic')};
+    let rejected=false;
+    try{P100.restore({version:2,profiles:[{id:'replacement'}]})}
+    catch{rejected=true}
+    finally{Storage.prototype.setItem=original}
+    return [rejected,prior===P100.profile(),P100.store()];
+  });
+  expect(result).toEqual([true,true,true]);
+  await page.reload();
+  expect(await page.evaluate(()=>P100.profile().id)).toBe('qa-one');
 });
