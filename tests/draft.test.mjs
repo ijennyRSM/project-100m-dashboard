@@ -1,6 +1,6 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import {modules,warmups,draft,appendVersion,preview} from '../training-draft.mjs';
+import {modules,warmups,draft,appendVersion,preview,reviewOptions} from '../training-draft.mjs';
 const input={id:'demo',version:1,module:'mechanics',steps:[{distanceMeters:1,repetitions:2,perRepSeconds:[1,2]}],
   warmupNames:['General warm-up','Forward Pogo Hops'],privateNote:'ignore'};
 const p=draft(input);
@@ -83,4 +83,53 @@ test('draft clarification flags agree with the visible exercise glossary',async(
   const {default:{cards}}=await import('../warmupcards.js');
   const pending=items=>items.filter(x=>x.needsCoachClarification).map(x=>x.name).sort();
   assert.deepEqual(pending(warmups),pending(cards));
+});
+
+test('equipment is revision-bound, unknown inventory is distinct from empty',()=>{
+  const requires=['cones','track'];
+  const plan=draft({...input,steps:[{distanceMeters:1,requires}]});
+  requires.pop();
+  const unknown=preview(plan,Object.create({equipment:['cones','track']}),clean);
+  assert.equal(unknown.unknownEquipment,true);
+  assert.equal(unknown.action,'review');
+  assert.deepEqual(unknown.missingEquipment,[]);
+  const unavailable=preview(plan,{equipment:[]},clean);
+  assert.deepEqual(unavailable.missingEquipment,['cones','track']);
+  assert.equal(unavailable.action,'review');
+  assert.deepEqual(preview(plan,{equipment:['track']},clean).missingEquipment,['cones']);
+  assert.equal(preview(plan,{equipment:['track','cones']},clean).action,'as-planned');
+  assert.equal(preview(plan,{}, {...clean,pain:true}).action,'rest');
+  assert.throws(()=>plan.steps[0].requires.push('bench'));
+  for(const invalid of [['other'],['mat','mat'],Array(1),'track']){
+    assert.throws(()=>draft({...input,steps:[{repetitions:1,requires:invalid}]}),/equipment/);
+    assert.throws(()=>preview(plan,{equipment:invalid},clean),/equipment/);
+  }
+});
+test('alternatives pin exact versions and keep independent safeguards',()=>{
+  const ref={kind:'substitution',id:'alt',version:1,privateNote:'omit'};
+  const plan=draft({...input,alternatives:[ref]});
+  ref.version=2;
+  const alt=draft({...input,id:'alt',steps:[{repetitions:1,targetEffort:'hard'}]});
+  const next=draft({...input,id:'alt',version:2});
+  const options=history=>reviewOptions(plan,history,{},clean).options[0];
+  assert.equal(options([next]).issue,'unavailable');
+  assert.equal(options([alt,alt]).issue,'ambiguous');
+  assert.equal(options([{...alt,module:'easy-running'}]).issue,'different goal');
+  assert.equal(options([next,alt]).assessment.action,'review');
+  assert.equal(options([alt]).assessment.canStart,false);
+  assert.equal('privateNote' in options([alt]),false);
+  assert.throws(()=>options([{...alt,status:'approved'}]));
+  assert.throws(()=>draft({...input,alternatives:[ref,ref]}));
+  assert.throws(()=>draft({...input,alternatives:[{...ref,id:input.id,version:1}]}));
+});
+test('history preserves progression and regression references without walking cycles',()=>{
+  const a={kind:'progression',id:'b',version:1};
+  const b={kind:'regression',id:input.id,version:1};
+  const history=appendVersion([draft({...input,alternatives:[a]})],{...input,id:'b',alternatives:[b]});
+  a.id='changed';
+  const result=reviewOptions(history[0],history,{}, {...clean,pain:true});
+  assert.equal(result.options[0].id,'b');
+  assert.equal(result.options[0].assessment.action,'rest');
+  assert.equal(result.canStart,false);
+  assert.throws(()=>result.options.pop());
 });
