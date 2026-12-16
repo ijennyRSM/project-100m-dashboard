@@ -23,10 +23,36 @@
     const days = window.P100calendargrid.month(key,rows).filter(d=>d.inMonth);
     const active = days.filter(d=>d.count);
     const offset = (new Date(days[0].date+'T00:00:00Z').getUTCDay()+6)%7;
+    function cell({date,count}) {
+      const label = dateText(date)+' · '+count+' ครั้ง';
+      const day = Number(date.slice(-2));
+      if (!count) return `<span role="img" aria-label="${label}">${day}</span>`;
+      return `<button type="button" class="trained" data-journal-day="${date}" aria-label="${label}" aria-expanded="false" aria-controls="journal-day">${day}${count>1?`<small>×${count}</small>`:''}</button>`;
+    }
     return `<p class="month-total">${active.length} วันที่ฝึก · ${active.reduce((n,d)=>n+d.count,0)} ครั้ง</p>
       <div class="month-grid">${['จ','อ','พ','พฤ','ศ','ส','อา'].map(label=>`<b aria-hidden="true">${label}</b>`).join('')}
-      ${'<span></span>'.repeat(offset)}${days.map(d=>`<span role="img" aria-label="${dateText(d.date)} · ${d.count} ครั้ง" class="${d.count?'trained':''}">${Number(d.date.slice(-2))}${d.count>1?`<small>×${d.count}</small>`:''}</span>`).join('')}</div>`;
+      ${'<span></span>'.repeat(offset)}${days.map(cell).join('')}</div>
+      <div id="journal-day" hidden></div>`;
   }
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('[data-journal-day]');
+    if (!button) return;
+    const body=button.closest('.month-body');
+    const panel=body.querySelector('#journal-day');
+    const selected=button.getAttribute('aria-expanded')==='true';
+    body.querySelectorAll('.trained').forEach(el=>el.setAttribute('aria-expanded','false'));
+    panel.replaceChildren();
+    panel.hidden=true;
+    if (selected) return;
+    const day=button.dataset.journalDay;
+    const entries=trainingDays(filtered()).filter(r=>r.date===day);
+    if (!entries.length) return;
+    panel.innerHTML=`<h3>${dateText(day)}</h3>`+entries.map(r=>
+      `<a href="#activity/${encodeURIComponent(r.id)}"><strong>${esc(r.title)}</strong><small>${labels[r.status]} ↗</small></a>`
+    ).join('');
+    panel.hidden=false;
+    button.setAttribute('aria-expanded','true');
+  });
   function calendar(list) {
     const rows = trainingDays(list);
     if (!rows.length) return '';
@@ -34,7 +60,7 @@
     return `<section class="platform-panel training-month"><div class="month-head"><h2>ปฏิทินการฝึก</h2>
       <select aria-label="เดือนที่ฝึก">${months.map(key=>`<option value="${key}">${new Date(key+'-01T12:00:00').toLocaleDateString('th-TH',{month:'long',year:'numeric'})}</option>`).join('')}</select></div>
       <div class="month-body" aria-live="polite">${monthBody(months[0],rows)}</div>
-      <small>เฉพาะวันที่ทำครบหรือฝึกบางส่วนตามตัวกรอง · × แสดงจำนวนครั้งในวันเดียวกัน</small></section>`;
+      <small>เลือกวันที่ไฮไลต์เพื่อดูรายการที่ทำครบหรือฝึกบางส่วนตามตัวกรอง · × แสดงจำนวนครั้งในวันเดียวกัน</small></section>`;
   }
   document.addEventListener('change',event=>{
     if (!event.target.matches('.training-month select')) return;

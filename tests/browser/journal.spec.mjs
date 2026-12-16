@@ -20,11 +20,19 @@ test('calendar counts valid training dates once per day and respects filters',as
   await expect(month.locator('select')).toHaveValue('2024-02');
   await expect(month.locator('.trained')).toHaveText('29×2');
   await expect(month.locator('.month-total')).toHaveText('1 วันที่ฝึก · 2 ครั้ง');
-  await expect(month.locator('span[role=img]')).toHaveCount(29);
+  await expect(month.locator('span[role=img],button.trained')).toHaveCount(29);
   await month.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   if(process.env.OUT)await month.screenshot({scale:'css',path:process.env.OUT+'/month-'+info.project.name+'.png'});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  const active=month.locator('.trained');
+  await active.press('Enter');
+  await expect(month.locator('#journal-day a')).toHaveCount(2);
+  await expect(active).toHaveAttribute('aria-expanded','true');
+  await active.press('Space');
+  await expect(month.locator('#journal-day')).toBeHidden();
+  await active.locator('small').click();
   await month.locator('select').selectOption('2024-01');
+  await expect(month.locator('#journal-day')).toBeHidden();
   await expect(month.locator('.trained')).toHaveText('1');
   for(const status of ['partial','skipped']){
     await page.locator('#activityFilters select[name=status]').selectOption(status);
@@ -99,4 +107,20 @@ test('local synthetic route requires disclosure and leaves storage and network u
   await expect(demo.locator('svg')).toBeHidden();
   expect(await read()).toEqual(before);
   expect(requests).toEqual([]);
+});
+
+test('calendar detail links use the current profile and never persist the selected day',async({page})=>{
+  await openJournal(page,()=>{});
+  const snapshot=()=>page.evaluate(()=>localStorage.getItem('project100m-v2:guest'));
+  const original=await snapshot();
+  await page.locator('.trained').click();
+  await page.locator('#journal-day a').filter({hasText:'Sprint A'}).click();
+  await expect(page.locator('.activity-facts')).toBeVisible();
+  await page.locator('.activity-back').click();
+  await expect(page.locator('#journal-day')).toBeHidden();
+  expect(await snapshot()).toEqual(original);
+  await page.locator('.trained').click();
+  await page.locator('#switchProfile').selectOption('qa-two');
+  await expect(page.locator('.training-month')).toHaveCount(0);
+  await expect(page.locator('#journal-day a')).toHaveCount(0);
 });
