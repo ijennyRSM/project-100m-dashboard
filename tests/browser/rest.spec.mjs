@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+import {fixture} from './platform-fixture.mjs';
+test('paused rest survives reload, extends and clears without advancing', async({page})=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ const state=fixture();state.profiles[0].plans[0].records=[];
+ await page.addInitScript(s=>{const k="project100m-v2:guest";if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s));localStorage.setItem("project100m-v2:legacy-migrated","1")},state);
+ await page.goto('/');
+ await page.locator('[data-action=openLive]').first().click();
+ await page.evaluate(()=>{const l=window.P100Live;l.next();l.setRest(45);l.togglePause()});
+ await page.reload();
+ const before=await page.evaluate(()=>window.P100Live.get().pausedRestMs);
+ expect(before).toBeGreaterThan(42000);
+ await page.locator('[data-action=resumeLive]').first().click();
+ await page.locator('[data-live=extendrest]').click();
+ expect(await page.evaluate(()=>window.P100Live.get().pausedRestMs)).toEqual(before+30000);
+ await page.locator('[data-live=pause]').click();
+ expect(await page.evaluate(()=>window.P100Live.get().restUntil-Date.now())).toBeGreaterThan(70000);
+ await page.locator('[data-live=skiprest]').click();
+ expect(await page.evaluate(()=>[window.P100Live.get().restUntil,window.P100.activePlan().records.length])).toEqual([null,0]);
+});

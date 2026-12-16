@@ -42,3 +42,5 @@
 .speed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px;margin:14px 0}
 .speed-grid .platform-metric{display:grid;gap:4px;border-inline-start:3px solid #70be5c;padding-inline-start:14px;font-variant-numeric:tabular-nums}
 .speed-summary small{line-height:1.65}
+
+.live-rest{flex-wrap:wrap;gap:8px}
