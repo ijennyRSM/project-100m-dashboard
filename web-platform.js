@@ -79,6 +79,31 @@
     });
     return `<section class="rep-summary"><h3>เวลาเร็วสุดแยกตามระยะและวิธีจับเวลา</h3><div class="speed-grid">${cards.join('')}</div></section>`+list;
   }
+  function dailySprint(sessions) {
+    const groups = new Map();
+    for (const r of trainingDays(sessions)) {
+      if (r.status !== 'completed') continue;
+      for (const {meters,method,seconds} of window.P100repbook.validated(r.repTimes)) {
+        const key = meters+':'+method;
+        if (!groups.has(key)) groups.set(key,{meters,method,days:new Map()});
+        const days = groups.get(key).days;
+        days.set(r.date,Math.min(seconds,days.get(r.date) ?? Infinity));
+      }
+    }
+    if (!groups.size) return '';
+    const cards = [...groups.values()].sort((a,b)=>a.meters-b.meters || a.method.localeCompare(b.method))
+      .map(({meters,method,days})=>{
+        const [latest,prior] = [...days.keys()].sort().reverse();
+        const best = days.get(latest);
+        const diff = prior ? Math.round(best*100)-Math.round(days.get(prior)*100) : 0;
+        const change = diff===0 ? 'เท่าเดิม' : (diff<0?'เร็วขึ้น ':'ช้าลง ')+(Math.abs(diff)/100).toFixed(2)+' s';
+        const comparison = prior ? change+' · '+dateText(prior)+' ('+days.get(prior).toFixed(2)+' s)' : 'มีข้อมูลวันเดียว';
+        return metric(meters+' m · '+methods[method],best.toFixed(2)+' s',dateText(latest)+' · '+comparison);
+      });
+    return '<section class="daily-sprint"><h3>เวลาเที่ยวที่เร็วที่สุดของวัน</h3>'+
+      '<p>เทียบสองวันล่าสุดที่ฝึกครบในผลที่กรอง แยกระยะและวิธีจับเวลา</p>'+
+      '<div class="speed-grid">'+cards.join('')+'</div></section>';
+  }
   function analysis(list) {
     const sessions = list.filter(r => r.source === 'training' && ['completed','partial'].includes(r.status));
     if (!sessions.length) return '';
@@ -92,7 +117,7 @@
     }).join('');
     return `<section class="platform-panel speed-summary"><div class="platform-section-title"><div><span class="eyebrow">PERFORMANCE</span><h2>สรุปการฝึกตามตัวกรอง</h2></div></div>
     <div class="speed-grid">${metric('โหลดการฝึก',value(load,' AU',1),'นาที × RPE · มีข้อมูล '+paired.length+' จาก '+sessions.length+' ครั้ง')}${results}</div>
-    <small>${results?'เวลาเร็วสุด 100 ม. เฉพาะครั้งที่ทำครบ แยกตามวิธีจับเวลา':'ยังไม่มีเวลา 100 ม. ที่ทำครบและระบุวิธีจับเวลา'} · ไม่ใช้รับรองผลการแข่งขัน</small></section>`;
+    <small>${results?'เวลาเร็วสุด 100 ม. เฉพาะครั้งที่ทำครบ แยกตามวิธีจับเวลา':'ยังไม่มีเวลา 100 ม. ที่ทำครบและระบุวิธีจับเวลา'} · ไม่ใช้รับรองผลการแข่งขัน</small>${dailySprint(sessions)}</section>`;
   }
   function records() {
     const p = A.profile(), out = [];

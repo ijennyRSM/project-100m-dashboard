@@ -142,3 +142,30 @@ test('dark calendar remains readable at narrow and wide breakpoints',async({page
     }
   }
 });
+
+test('daily sprint compares distinct completed days within the filter',async({page},info)=>{
+  await openJournal(page,rows=>{
+    const sample=rows[0];
+    rows.length=0;
+    for(const [day,seconds,method='manual',meters=30,status='completed'] of [
+      ['04',5.4],['01',3],['02',6],['04',5],['04',4,'gps'],['03',7,'manual',60],
+      ['05',1,'manual',30,'partial'],['31',2],['06',2]
+    ]){
+      const rep={rep:1,method,meters,seconds};
+      rows.push({...sample,id:String(rows.length),date:'2024-04-'+day,status,repTimes:day==='06'?[rep,rep]:[rep]});
+    }
+  });
+  const panel=page.locator('.daily-sprint');
+  const cards=panel.locator('.platform-metric');
+  await expect(cards).toHaveCount(3);
+  const hand=cards.filter({hasText:'30 m · จับด้วยมือ'});
+  await expect(hand.locator('strong')).toHaveText('5.00 s');
+  await expect(hand).toContainText('เร็วขึ้น 1.00 s');
+  await expect(cards.filter({hasText:'มีข้อมูลวันเดียว'})).toHaveCount(2);
+  await panel.evaluate(el=>el.scrollIntoView({block:'center'}));
+  expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  if(process.env.OUT)await panel.screenshot({scale:'css',path:process.env.OUT+'/daily-'+info.project.name+'.png'});
+  await page.locator('#activityFilters select[name=status]').selectOption('partial');
+  await page.locator('#activityFilters button[type=submit]').click();
+  await expect(panel).toHaveCount(0);
+});

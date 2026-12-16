@@ -170,7 +170,7 @@ function repList(rows){
  if(!Array.isArray(rows)||!rows.length||rows.length>100)return '';
  const methods={manual:'จับด้วยมือ',gps:'GPS โดยประมาณ',electronic:'ระบบอิเล็กทรอนิกส์'};
  try{
-  const items=rows.reduce((data,row)=>window.P100repbook.record(data,row),[]);
+  const items=window.P100repbook.validated(rows);
   if(items.length!==rows.length)return '';
   return '<ul class="rep-list">'+items.map(x=>'<li>เที่ยว '+x.rep+' · '+x.meters+' m · <strong>'+x.seconds.toFixed(2)+' s</strong> · '+methods[x.method]+'</li>').join('')+'</ul>';
  }catch{return ''}

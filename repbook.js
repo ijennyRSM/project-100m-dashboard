@@ -31,7 +31,15 @@
     return Array.from(byRep.values()).sort((a, b) => a.rep - b.rep);
   }
 
-  const api = { record };
+  // Reject a malformed session as a unit. Never silently replace duplicate reps.
+  function validated(rows) {
+    if (!Array.isArray(rows) || rows.length > 100) return [];
+    try {
+      const items = rows.map(clean).sort((a,b) => a.rep-b.rep);
+      return new Set(items.map(item => item.rep)).size === items.length ? items : [];
+    } catch { return []; }
+  }
+  const api = { record, validated };
   if (typeof module === 'object' && module) module.exports = api;
   if (typeof window !== 'undefined' && window) window.P100repbook = api;
 })();
