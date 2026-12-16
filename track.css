@@ -100,13 +100,13 @@
 
 .month-grid button.trained{font:inherit;font-weight:800;border:0;border-radius:9px;display:grid;place-content:center;min-height:40px;cursor:pointer;padding:0}
 .month-grid button.trained[aria-expanded=true]{background:#175939;color:white;box-shadow:inset 0 0 0 2px #75c960}
-.month-grid button:focus-visible,#journal-day a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-#journal-day{margin-bottom:14px}
-#journal-day h3{font-size:15px;color:inherit;margin-bottom:6px}
-#journal-day a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;min-height:44px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
-#journal-day strong{font-size:14px;overflow-wrap:anywhere}
-#journal-day small{flex-shrink:0}
-#journal-day a:hover strong{text-decoration:underline}
+.month-grid button:focus-visible,:is(#journal-day,#week-detail) a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+:is(#journal-day,#week-detail){margin-bottom:14px}
+:is(#journal-day,#week-detail) h3{font-size:15px;color:inherit;margin-bottom:6px}
+:is(#journal-day,#week-detail) a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;min-height:44px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+:is(#journal-day,#week-detail) strong{font-size:14px;overflow-wrap:anywhere}
+:is(#journal-day,#week-detail) small{flex-shrink:0}
+:is(#journal-day,#week-detail) a:hover strong{text-decoration:underline}
 
 .sleep-week{font-variant-numeric:tabular-nums;color:var(--text)}
 .sleep-week h2{margin:4px 0 16px}
@@ -122,3 +122,9 @@
 [data-theme=dark] .night-track .met{background:#93db86}
 .sleep-week p{font-size:14px;margin:0 0 4px}
 .sleep-week small{color:var(--muted);font-size:13px}
+
+button.week-day{border:0;padding:0;background:none;cursor:pointer;font-family:inherit}
+button.week-day .week-track i{left:0}
+button.week-day:is(:hover,:focus-visible,[aria-expanded=true]) .week-track{outline:2px solid var(--text);outline-offset:2px}
+button.week-day[aria-expanded=true] .week-track i{background:#198460}
+[data-theme=dark] button.week-day[aria-expanded=true] .week-track i{background:#bff477}

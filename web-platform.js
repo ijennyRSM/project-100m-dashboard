@@ -35,17 +35,18 @@
       <div id="journal-day" hidden></div>`;
   }
   document.addEventListener('click',event=>{
-    const button=event.target.closest('[data-journal-day]');
+    const button=event.target.closest('[data-journal-day],[data-week-day]');
     if (!button) return;
-    const body=button.closest('.month-body');
-    const panel=body.querySelector('#journal-day');
+    const weekly=button.hasAttribute('data-week-day');
+    const body=button.closest(weekly?'.week-panel':'.month-body');
+    const panel=body.querySelector(weekly?'#week-detail':'#journal-day');
     const selected=button.getAttribute('aria-expanded')==='true';
-    body.querySelectorAll('.trained').forEach(el=>el.setAttribute('aria-expanded','false'));
+    body.querySelectorAll('[aria-expanded]').forEach(el=>el.setAttribute('aria-expanded','false'));
     panel.replaceChildren();
     panel.hidden=true;
     if (selected) return;
-    const day=button.dataset.journalDay;
-    const entries=trainingDays(filtered()).filter(r=>r.date===day);
+    const day=weekly?button.dataset.weekDay:button.dataset.journalDay;
+    const entries=(weekly?week().list:trainingDays(filtered())).filter(r=>r.date===day);
     if (!entries.length) return;
     panel.innerHTML=`<h3>${dateText(day)}</h3>`+entries.map(r=>
       `<a href="#activity/${encodeURIComponent(r.id)}"><strong>${esc(r.title)}</strong><small>${labels[r.status]} ↗</small></a>`
@@ -221,10 +222,17 @@
   }
   function dashboard() {
     const p = A.profile(), plan = A.activePlan(), o = A.planOverview(plan), next = o?.next, w = week(), all = records();
-    const bars = w.days.map(d => `<div class="week-day"><div class="week-track"><i style="height:${d.count ? Math.max(12, d.count / Math.max(1, ...w.days.map(x => x.count)) * 100) : 0}%"></i></div><b>${d.count}</b><span>${esc(d.label)}</span></div>`).join('');
+    const peak = Math.max(1,...w.days.map(d=>d.count));
+    const bars = w.days.map(d=>{
+      const bar=`<span class="week-track"><i style="height:${d.count?Math.max(12,d.count/peak*100):0}%"></i></span><b>${d.count}</b><span>${esc(d.label)}</span>`;
+      if(!d.count)return `<div class="week-day">${bar}</div>`;
+      return `<button type="button" class="week-day" data-week-day="${d.day}" aria-controls="week-detail" aria-expanded="false" aria-label="${dateText(d.day)} · ${d.count} บันทึก">${bar}</button>`;
+    }).join('');
     return `<div class="platform-heading"><div><span class="eyebrow">TRAINING  /  TODAY</span><h1>ไปต่อในจังหวะของคุณ</h1><p>สวัสดี ${esc(p.name)}</p></div>${button('ดูกิจกรรมทั้งหมด ↗', 'history')}</div>
     <div class="dashboard-columns"><section><article class="training-hero"><div class="hero-kicker"><span class="hero-dot"></span> NEXT SESSION</div><div class="hero-orbit" aria-hidden="true"></div><h2>${esc(next?.title || (o?.unsupported ? 'ไม่รองรับแผนรุ่นนี้' : plan ? 'พร้อมสำหรับบทต่อไป' : 'เริ่มต้นเส้นทางของคุณ'))}</h2><p>${esc(next?.summary || (o?.unsupported ? 'เปิดด้วยแอปรุ่นที่รองรับเพื่อฝึกต่อ ประวัติเดิมยังอยู่' : plan ? 'คุณเดินทางมาถึงท้ายแผนแล้ว เลือกสิ่งที่อยากทำต่อได้เลย' : 'เลือกแผนฝึกที่เหมาะกับคุณ แล้วค่อย ๆ ไปทีละ Session'))}</p><div class="hero-context">${next ? `Block ${next.block} · ครั้งที่ ${next.slot} <span>ประมาณ ${next.minutes} นาทีตามแผน</span>` : 'ไม่มีวันหมดอายุของแผน'}</div><div class="row wrap">${p.activeLive?.planId === plan?.id && plan ? `<button type="button" class="btn hero-start" data-action="resumeLive">กลับไปซ้อมต่อ →</button>` : next ? `<button type="button" class="btn hero-start" data-action="openLive" data-key="${esc(next.key)}">เริ่ม Live Workout →</button>` : button('เลือกแผนฝึก', 'plans', 'hero-start')}${next ? `<button type="button" class="btn hero-secondary" data-action="openWorkout" data-key="${esc(next.key)}">ดูรายละเอียด</button>` : ''}</div></article>
-    <section class="platform-panel week-panel"><div class="platform-section-title"><div><span class="eyebrow">WEEKLY ACTIVITY</span><h2>7 วันที่ผ่านมา</h2></div><span class="platform-caption">จำนวนบันทึก · ไม่รวม Skipped</span></div><div class="week-bars" role="img" aria-label="${esc(w.days.map(d => d.day + ': ' + d.count + ' บันทึก').join(', '))}">${bars}</div><div class="week-metrics">${metric('บันทึกกิจกรรม', value(w.list.length), 'รวมทุกแหล่งที่มา')}${metric('ระยะเวลาที่บันทึก', value(w.duration, ' min', 1), 'รวมเฉพาะค่าที่มี')}${metric('ระยะทางที่บันทึก', value(w.distance, ' km', 2), 'รวมเฉพาะค่าที่มี')}</div><p class="platform-caption">หลายแหล่งอาจบันทึกการฝึกเดียวกัน · ยังไม่รวมรายการซ้ำข้ามแหล่งอัตโนมัติ</p>${effortPanel(all,w.days)}</section></section>
+    <section class="platform-panel week-panel"><div class="platform-section-title"><div><span class="eyebrow">WEEKLY ACTIVITY</span><h2>7 วันที่ผ่านมา</h2></div><span class="platform-caption">จำนวนบันทึก · ไม่รวม Skipped</span></div><div class="week-bars" role="group" aria-label="กิจกรรมแยกตามวัน">${bars}</div>
+    ${w.list.length?'<p class="platform-caption">เลือกแท่งกราฟเพื่อดูรายการของวันนั้น</p>':''}
+    <div id="week-detail" hidden></div><div class="week-metrics">${metric('บันทึกกิจกรรม', value(w.list.length), 'รวมทุกแหล่งที่มา')}${metric('ระยะเวลาที่บันทึก', value(w.duration, ' min', 1), 'รวมเฉพาะค่าที่มี')}${metric('ระยะทางที่บันทึก', value(w.distance, ' km', 2), 'รวมเฉพาะค่าที่มี')}</div><p class="platform-caption">หลายแหล่งอาจบันทึกการฝึกเดียวกัน · ยังไม่รวมรายการซ้ำข้ามแหล่งอัตโนมัติ</p>${effortPanel(all,w.days)}</section></section>
     <aside class="dashboard-rail"><section class="platform-panel program-panel"><span class="eyebrow">PLAN PROGRESS</span><h2>เส้นทางของคุณ</h2><div class="platform-progress" role="img" aria-label="ความคืบหน้า ${o?.percent || 0}%" style="--progress:${o?.percent || 0}%"><span><b>${o?.percent || 0}<small>%</small></b><span>ความคืบหน้าแผน</span></span></div><h3>${esc(plan ? A.planTemplate(plan)?.name || plan.templateId : 'ยังไม่ได้เลือกแผน')}</h3><p class="platform-caption">${o ? `${o.completed} ทำครบ · ${o.skipped} ข้าม · ${o.total} Sessions ทั้งหมด` : 'เลือกสิ่งที่เหมาะกับคุณวันนี้'}</p>${button('ดูแผนฝึก →', 'plans')}<p class="platform-caption">Completed ไปต่อ · Partial กลับมาทำต่อได้</p></section><section class="platform-panel recovery-link"><span class="eyebrow">RECOVERY</span><h2>พักให้พร้อม แล้วค่อยไปต่อ</h2><p>เช็กอินความรู้สึก ดูการนอน และข้อมูลพักฟื้นที่คุณบันทึกไว้</p>${button('ดูสุขภาพและ Recovery ↗', 'recovery')}</section></aside></div>
     <section class="platform-panel recent-panel"><div class="platform-section-title"><div><span class="eyebrow">ACTIVITY FEED</span><h2>กิจกรรมล่าสุด</h2></div>${button('ดูประวัติทั้งหมด', 'history', 'link')}</div>${all.length ? rows(all.slice(0, 4)) : empty('เรื่องราวของคุณเริ่มที่ก้าวแรก', 'ยังไม่มีบันทึกกิจกรรม เมื่อคุณบันทึกการฝึกหรือนำเข้าข้อมูล กิจกรรมจริงจะแสดงที่นี่')}</section>`;
   }

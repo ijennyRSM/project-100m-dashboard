@@ -193,3 +193,28 @@ test('dashboard volume sums timed distances only, keeping missing weeks empty',a
   await panel.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   if(process.env.OUT)await panel.screenshot({scale:'css',path:process.env.OUT+'/volume-'+info.project.name+'.png'});
 });
+
+test('dashboard day links include all active sources and skip no-shows',async({page},info)=>{
+  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  await page.addInitScript(s=>{
+    localStorage.setItem('project100m-v2:guest',JSON.stringify(s));
+    localStorage.setItem('project100m-v2:legacy-migrated','1');
+  },fixture());
+  await page.goto('/');
+  const bar=page.locator('button.week-day'),panel=page.locator('#week-detail');
+  await expect(bar).toHaveCount(1);
+  await bar.press('Enter');
+  await expect(bar).toHaveAttribute('aria-expanded','true');
+  await expect(panel.locator('a')).toHaveCount(4);
+  await expect(panel.locator('[href*="qa-skip"]')).toHaveCount(0);
+  await expect(panel.locator('[href*="qa-apple"]')).toHaveCount(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  const card=page.locator('.week-panel');
+  await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  if(process.env.OUT)await card.screenshot({scale:'css',path:process.env.OUT+'/day-'+info.project.name+'.png'});
+  await bar.press('Space');
+  await expect(panel).toBeHidden();
+  await bar.click();
+  await panel.locator('a').first().click();
+  await expect(page).toHaveURL(/#activity\//);
+});
