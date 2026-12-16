@@ -81,3 +81,22 @@ test('no effort rating means no meter or zero score',async({page})=>{
   await expect(page.locator('.effort-period meter')).toHaveCount(0);
   await expect(page.locator('.effort-period strong').first()).toHaveText('—');
 });
+
+test('local synthetic route requires disclosure and leaves storage and network untouched',async({page},info)=>{
+  await openJournal(page,rows=>rows.splice(1));
+  await page.locator('.activity-row').first().click();
+  const demo=page.locator('.route-demo');
+  await expect(demo.locator('svg')).toBeHidden();
+  const read=()=>page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
+  const before=await read(), requests=[];
+  page.on('request',req=>requests.push(new URL(req.url()).origin));
+  await demo.locator('summary').press('Enter');
+  await expect(demo.locator('svg')).toBeVisible();
+  await expect(demo.locator('figcaption')).toContainText('ไม่ใช่เส้นทางของกิจกรรมนี้');
+  await demo.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  if(process.env.OUT)await demo.screenshot({scale:'css',path:process.env.OUT+'/demo-'+info.project.name+'.png'});
+  await demo.locator('summary').press('Space');
+  await expect(demo.locator('svg')).toBeHidden();
+  expect(await read()).toEqual(before);
+  expect(requests).toEqual([]);
+});
