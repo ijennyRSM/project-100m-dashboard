@@ -128,3 +128,10 @@ button.week-day .week-track i{left:0}
 button.week-day:is(:hover,:focus-visible,[aria-expanded=true]) .week-track{outline:2px solid var(--text);outline-offset:2px}
 button.week-day[aria-expanded=true] .week-track i{background:#198460}
 [data-theme=dark] button.week-day[aria-expanded=true] .week-track i{background:#bff477}
+
+.night-conflicts{margin-top:12px;padding:0 14px;background:var(--mint);border-radius:12px;font-size:14px}
+.night-conflicts summary{cursor:pointer;padding:13px 0;font-weight:700}
+.night-conflicts div{display:flex;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
+.night-conflicts b{text-align:right;overflow-wrap:anywhere}
+.night-conflicts small{display:block;padding-bottom:12px}
+.night-warning{display:inline-block;background:#ffce65;color:#402805;border-radius:50%;width:18px;line-height:18px}

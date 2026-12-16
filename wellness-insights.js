@@ -8,10 +8,10 @@ const num=x=>x===null||x===undefined||x===""||!Number.isFinite(Number(x))?null:N
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const med=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y);return s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2};
 const fmt=(x,n=1)=>x===null||x===undefined?"—":Number(x).toFixed(n);
-function rows(){return(A.profile()?.recovery||[]).filter(x=>x.date).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
+function rows(){return(A.profile()?.recovery||[]).filter(x=>x?.date).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
 function goal(){const x=num(A.profile()?.sleepGoalHours);return x>=5&&x<=11?x:8}
 function sleepAnalysis(){
- const r=rows(),s=r.filter(x=>num(x.sleep)!==null&&x.sleep>0),last=s[0]||null,old=s.slice(1,15);
+ const r=rows(),s=window.P100sleeptrend.observations(r,A.day()).map(x=>x.record).filter(Boolean),last=s[0]||null,old=s.slice(1,15);
  const baseline=med(old.map(x=>num(x.sleep)).filter(x=>x!==null)),hours=num(last?.sleep),g=goal();
  const rhr=r.filter(x=>num(x.rhr)!==null).slice(0,15),hrv=r.filter(x=>num(x.hrv)!==null).slice(0,15);
  const bedtime=s.slice(0,14).filter(x=>x.sleepStart).map(x=>{const d=new Date(x.sleepStart);if(!Number.isFinite(d.getTime()))return null;let mins=d.getHours()*60+d.getMinutes();return mins<720?mins+1440:mins}).filter(x=>x!==null);
@@ -31,19 +31,24 @@ function sleepWeek(){
  const target=goal(),scale=Math.ceil(Math.max(target,...current.map(x=>x.hours||0)))+1;
  const label=d=>d.slice(8)+'/'+d.slice(5,7);
  const summary=x=>x.days?fmt(x.average)+' ชม. · '+x.days+'/7 คืน':'ไม่มีข้อมูล';
- const conflicted=[...previous,...current].filter(d=>d.conflict).map(d=>label(d.date));
+ const conflicted=[...previous,...current].filter(d=>d.conflict).reverse();
  const met=current.filter(d=>d.hours>=target).length;
  return `<article class="panel sleep-week">
  <span class="eyebrow">SLEEP · ${label(current[0].date)} – ${label(current[6].date)}</span>
  <h2>การนอน 7 วันล่าสุด</h2>
  <div class="night-stats"><div>เฉลี่ยต่อคืน<strong>${summary(recent)}</strong></div>
  <div>7 วันก่อนหน้า<strong>${summary(prior)}</strong></div></div>
- <ol style="--target:${target/scale*100}%">${current.map(d=>`<li aria-label="${d.date} · ${d.hours===null?'ไม่มีข้อมูล':fmt(d.hours)+' ชั่วโมง'}">
- <span>${fmt(d.hours)}</span>
+ <ol style="--target:${target/scale*100}%">${current.map(d=>`<li aria-label="${d.date} · ${d.conflict?'ข้อมูลขัดแย้ง':d.hours===null?'ไม่มีข้อมูล':fmt(d.hours)+' ชั่วโมง'}">
+ <span class="${d.conflict?'night-warning':''}">${d.conflict?'!':fmt(d.hours)}</span>
  <div class="night-track"><i style="height:${(d.hours||0)/scale*100}%" class="${d.hours>=target?'met':''}"></i></div>
  <time datetime="${d.date}">${label(d.date)}</time></li>`).join('')}</ol>
  <p>เส้นประคือเป้าหมาย ${fmt(target)} ชม.${recent.days?' · ถึงเป้า '+met+' จาก '+recent.days+' คืน':''}</p>
- <small>— ไม่นับคืนที่ไม่มีข้อมูลในค่าเฉลี่ย${conflicted.length?'<br>ข้อมูลซ้ำที่เวลาไม่ตรงกัน '+conflicted.join(', '):''}</small>
+ <small>— ไม่มีข้อมูล ไม่นับในค่าเฉลี่ย</small>
+ ${conflicted.length?`<details class="night-conflicts">
+ <summary>เวลานอนไม่ตรงกัน ${conflicted.length} คืน · ดูค่าที่ไม่นับ</summary>
+ ${conflicted.map(d=>`<div><time datetime="${d.date}">${label(d.date)}</time><b>${d.values.join(' / ')} ชม.</b></div>`).join('')}
+ <small>ไม่นำคืนเหล่านี้มาคำนวณ ข้อมูลต้นฉบับยังอยู่ครบ</small>
+ </details>`:''}
  </article>`;
 }
 function sleepView(){

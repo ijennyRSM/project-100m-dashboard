@@ -29,3 +29,19 @@ test('empty and malformed values never become zero',()=>{
   assert.deepEqual(sleep.calendar([null,...rows],'2026-12-17').recent,{days:0,average:null});
   assert.throws(()=>sleep.calendar([],'2025-02-29'),RangeError);
 });
+
+test('insight nights match calendar exclusions and never splice conflicting metadata',()=>{
+  const rows=[
+    {date:'2024-02-29',sleep:6,sleepStart:'a'},
+    {date:'2024-02-29',sleep:6,sleepStart:'b'},
+    {date:'2024-02-30',sleep:5},{date:'2024-03-02',sleep:9},
+    {date:'2024-03-01',sleep:8},{date:'2024-03-01',sleep:7},
+    {date:'2024-02-28',sleep:5,sleepStart:'kept'}
+  ];
+  const before=structuredClone(rows);
+  const nights=sleep.observations(rows,'2024-03-01');
+  assert.deepEqual(nights,sleep.observations(rows.toReversed(),'2024-03-01'));
+  assert.deepEqual(nights.map(x=>x.record),[null,{date:'2024-02-29',sleep:6},rows[6]]);
+  assert.deepEqual(nights[0].values,[7,8]);
+  assert.deepEqual(rows,before);
+});

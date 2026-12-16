@@ -37,3 +37,30 @@ test('calendar sleep shows gaps, prior coverage and target without changing hist
   }
   expect(await read()).toEqual(before);
 });
+
+test('conflicting nights can be inspected but never inflate latest or weekly insight',async({page},info)=>{
+  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  await page.addInitScript(s=>{
+    const date=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toLocaleDateString('en-CA')};
+    s.profiles[0].recovery=[{date:date(0),sleep:9},{date:date(0),sleep:5},
+      {date:date(1),sleep:8},{date:date(1),sleep:8},{date:date(2),sleep:6},
+      {date:date(-1),sleep:11},{date:date(3),sleep:'7'}];
+    localStorage.setItem('project100m-v2:guest',JSON.stringify(s));
+    localStorage.setItem('project100m-v2:legacy-migrated','1');
+  },fixture());
+  await page.goto('/');
+  await page.locator('[data-page=recovery]:visible').first().click();
+  const card=page.locator('.sleep-week');
+  await expect(card.locator('strong').first()).toContainText('7.0');
+  await expect(card.locator('.night-warning')).toHaveCount(1);
+  await expect(page.locator('.stats .metric strong').first()).toHaveText('8.0 h');
+  expect(await page.evaluate(()=>P100Insights.sleepAnalysis())).toMatchObject({count:2,hours:8,average7:7});
+  const summary=card.locator('summary');
+  await summary.press('Enter');
+  await expect(card.locator('details b')).toHaveText('5 / 9 ชม.');
+  await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  if(process.env.OUT)await card.screenshot({scale:'css',path:process.env.OUT+'/conflicts-'+info.project.name+'.png'});
+  await summary.press('Space');
+  await expect(card.locator('details b')).toBeHidden();
+  expect(await page.evaluate(()=>P100.profile().recovery.length)).toBe(7);
+});
