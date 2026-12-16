@@ -55,14 +55,17 @@ function extendRest(){
  const extended=clock.extend(c,30,t);
  storeRest(l,l.runningSince?extended:clock.pause(extended,t));touch(l);
 }
-function mark(){
+function mark(timing){
  const l=get(),s=activeStep();if(!l||!s)throw Error("ยังไม่ได้เริ่ม Workout");
  if(s.done>=s.total)return l;
+ if(timing&&s.kind==="sprint"){
+   s.timings=window.P100repbook.record(s.timings||[],{rep:s.done+1,meters:s.meters,seconds:timing.seconds,method:timing.method});
+ }
  s.done++;if(s.restSeconds>0&&s.done<s.total)beginRest(l,s.restSeconds);
  else clearRest(l);
  return touch(l);
 }
-function undo(){const l=get(),s=activeStep();if(!l||!s)return;if(s.done>0)s.done--;clearRest(l);touch(l)}
+function undo(){const l=get(),s=activeStep();if(!l||!s)return;if(s.done>0){s.done--;if(Array.isArray(s.timings))s.timings=s.timings.filter(x=>x.rep<=s.done)}clearRest(l);touch(l)}
 function next(){const l=get();if(!l)return;if(l.index<l.steps.length-1)l.index++;clearRest(l);touch(l)}
 function previous(){const l=get();if(!l)return;if(l.index>0)l.index--;clearRest(l);touch(l)}
 function togglePause(){
@@ -83,7 +86,7 @@ function finish(rpe=null,notes=""){
  const status=all?"completed":"partial";
  A.profile().activeLive=null;
  try{
-   A.recordSession(l.key,{status,mode:"live",date:A.day(),duration:dur,rpe:rpe===""?null:rpe,repsDone:sprint?.done??null,sets,notes:"Live Workout · "+l.steps.map(x=>x.title+" "+x.done+"/"+x.total).join(" | ")+(notes?" · "+String(notes).slice(0,400):"")});
+   A.recordSession(l.key,{status,mode:"live",date:A.day(),duration:dur,rpe:rpe===""?null:rpe,repsDone:sprint?.done??null,repTimes:sprint?.timings,sets,notes:"Live Workout · "+l.steps.map(x=>x.title+" "+x.done+"/"+x.total).join(" | ")+(notes?" · "+String(notes).slice(0,400):"")});
  }catch(err){A.profile().activeLive=l;A.store();throw err}
  return {status,complete:all,duration:dur};
 }
@@ -104,6 +107,7 @@ function render(){
  '<div class="live-unit-count"><strong>'+step.done+'</strong><span>/ '+step.total+' '+(step.kind==="sprint"?"เที่ยว":step.kind==="strength"?"เซต":"ขั้นตอน")+'</span></div>'+
  '<div class="live-action-row"><button type="button" class="btn subtle" data-live="undo" '+(step.done===0?"disabled":"")+' aria-label="ย้อนกลับหนึ่งเที่ยว">− 1</button>'+
  '<button type="button" class="btn primary" data-live="mark" '+(step.done>=step.total?"disabled":"")+'>'+(step.done>=step.total?"ทำครบแล้ว ✓":step.kind==="sprint"?"เสร็จอีก 1 เที่ยว ✓":step.kind==="strength"?"เสร็จอีก 1 เซต ✓":"ทำขั้นตอนนี้แล้ว ✓")+'</button></div>'+
+ (step.kind==="sprint"?'<div class="rep-input">'+(step.done<step.total?'<label>เวลาเที่ยวถัดไป (วินาที ถ้ามี)<input id="repSeconds" type="number" inputmode="decimal" min="0.01" max="600" step="0.01"></label><label>วิธีจับเวลา<select id="repMethod"><option value="">เลือกเมื่อบันทึกเวลา</option><option value="manual">จับด้วยมือ</option><option value="gps">GPS โดยประมาณ</option><option value="electronic">ระบบอิเล็กทรอนิกส์</option></select></label>':'')+'</div>'+repList(step.timings):'')+
  (step.restSeconds>0?'<div class="live-rest"><div><small>REST TIMER</small><strong id="liveRestTime">'+fmt(clock.remaining(restState(l),now())*1000)+'</strong></div><button type="button" class="btn secondary" data-live="rest" data-seconds="'+step.restSeconds+'">เริ่มพัก '+Math.round(step.restSeconds/60*10)/10+' นาที</button>'+'<button type="button" class="btn secondary" data-live="extendrest">+30 วินาที</button>'+(l.restUntil||l.pausedRestMs!=null?'<button type="button" class="btn subtle" data-live="skiprest">ข้ามพัก</button>':"")+'</div>':"")+
  '</div>'+
  '<div class="live-pagination"><button type="button" class="btn subtle" data-live="previous" '+(l.index===0?"disabled":"")+'>&larr; ก่อนหน้า</button><button type="button" class="btn secondary" data-live="next" '+(l.index===l.steps.length-1?"disabled":"")+' >ขั้นตอนถัดไป &rarr;</button></div>'+
@@ -114,7 +118,16 @@ function render(){
  '<div class="live-secondary-actions"><button class="btn subtle" type="button" data-live="pause">'+(l.runningSince?"หยุดนาฬิกาชั่วคราว":"เดินนาฬิกาต่อ")+'</button><button class="btn danger" type="button" data-live="cancel">ยกเลิก Live Workout</button></div></div>'+
  '<p class="help">หากปิดเว็บหรือกลับหน้าแรก งานที่กดเช็กไว้จะยังอยู่ในโปรไฟล์ สามารถกลับมาฝึกต่อได้ เวลาจับจากนาฬิกาในเครื่อง ไม่ใช่การจับเวลา Sprint อัตโนมัติ</p></div>';
 }
-const API={get,session,stepsFor,start,mark,undo,next,previous,togglePause,skipRest,setRest,extendRest,cancel,finish,fmt,ticks,render};
+function repList(rows){
+ if(!Array.isArray(rows)||!rows.length||rows.length>100)return '';
+ const methods={manual:'จับด้วยมือ',gps:'GPS โดยประมาณ',electronic:'ระบบอิเล็กทรอนิกส์'};
+ try{
+  const items=rows.reduce((data,row)=>window.P100repbook.record(data,row),[]);
+  if(items.length!==rows.length)return '';
+  return '<ul class="rep-list">'+items.map(x=>'<li>เที่ยว '+x.rep+' · '+x.meters+' m · <strong>'+x.seconds.toFixed(2)+' s</strong> · '+methods[x.method]+'</li>').join('')+'</ul>';
+ }catch{return ''}
+}
+const API={repList,get,session,stepsFor,start,mark,undo,next,previous,togglePause,skipRest,setRest,extendRest,cancel,finish,fmt,ticks,render};
 window.P100Live=API;
 if(typeof document!=="undefined"&&typeof setInterval==="function")setInterval(ticks,1000);
 })();

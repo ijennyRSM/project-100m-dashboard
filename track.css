@@ -44,3 +44,5 @@
 .speed-summary small{line-height:1.65}
 
 .live-rest{flex-wrap:wrap;gap:8px}
+
+.rep-input{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin-block:12px}.rep-list{font-variant-numeric:tabular-nums;text-align:left;padding-inline-start:22px;line-height:1.9}

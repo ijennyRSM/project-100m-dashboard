@@ -192,11 +192,16 @@ function handleLive(el){
  const L=window.P100Live;if(!L)return;
  const action=el.dataset.live;
  try{
-  if(action==="mark")L.mark();
+  if(action==="mark"){
+    const field=document.getElementById("repSeconds"),method=document.getElementById("repMethod");
+    if(field&&!field.reportValidity())return;
+    if(field?.value&&!method?.value){method.focus();throw Error("กรุณาเลือกวิธีจับเวลา")}
+    L.mark(field?.value?{seconds:field.valueAsNumber,method:method.value}:undefined);
+  }
   else if(action==="undo")L.undo();
   else if(action==="next")L.next();
   else if(action==="previous")L.previous();
-  else if(action==="goto"){const l=L.get(),idx=Number(el.dataset.index);if(l&&Number.isInteger(idx)&&idx>=0&&idx<l.steps.length){l.index=idx;l.restUntil=null;window.P100.store()}}
+  else if(action==="goto"){const l=L.get(),idx=Number(el.dataset.index);if(l&&Number.isInteger(idx)&&idx>=0&&idx<l.steps.length){l.index=idx;L.skipRest()}}
   else if(action==="pause")L.togglePause();
   else if(action==="rest")L.setRest(Number(el.dataset.seconds)||90);
   else if(action==="extendrest")L.extendRest();
