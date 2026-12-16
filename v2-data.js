@@ -2962,7 +2962,10 @@ function load(namespace){try{const raw=localStorage.getItem(PREFIX+namespace);if
 let namespace="guest",state=load(namespace),cloud=null,cloudUser=null,cloudRevision=0,cloudStatus="local",syncBusy=false,syncPending=false,cloudReady=false;
 const listeners=new Set();
 function notify(){listeners.forEach(fn=>{try{fn()}catch(e){console.error(e)}})}
-function store(){state.updatedAt=iso();try{localStorage.setItem(PREFIX+namespace,JSON.stringify(state))}catch(e){alert("พื้นที่จัดเก็บเต็ม กรุณาสำรองไฟล์ข้อมูล");return false}notify();if(cloud&&cloudUser){syncPending=true;void sync()}return true}
+function store(){return persistState(true)}
+function persistState(showAlert){
+const previousUpdate=state.updatedAt;
+state.updatedAt=iso();try{localStorage.setItem(PREFIX+namespace,JSON.stringify(state))}catch(e){state.updatedAt=previousUpdate;if(showAlert)alert("พื้นที่จัดเก็บเต็ม กรุณาสำรองไฟล์ข้อมูล");return false}notify();if(cloud&&cloudUser){syncPending=true;void sync()}return true}
 function profiles(){return state.profiles}
 function profile(){return state.profiles.find(x=>x.id===state.activeProfileId)||state.profiles[0]}
 function activePlan(){const p=profile();return p&&p.plans.find(x=>x.id===p.activePlanId)}
@@ -2977,7 +2980,15 @@ function renameProfile(name){name=String(name||"").trim().slice(0,50);if(!name)t
 function selectProfile(id){if(!state.profiles.some(x=>x.id===id))return;state.activeProfileId=id;store()}
 function recordSession(key,values){const p=activePlan(),session=sessionByKey(key);if(!p||!session)throw Error("ไม่พบ Session");const status=values.status||"completed";
 if(status==="skipped" && values.confirmSkip!==true)throw Error("กรุณายืนยันการข้าม Session");
-if(!["completed","partial","skipped"].includes(status))throw Error("Invalid status");const r={id:uid(),key,at:iso(),status,mode:values.mode||"quick",date:values.date||day(),duration:num(values.duration),distanceKm:num(values.distanceKm),avgHr:num(values.avgHr),maxHr:num(values.maxHr),rpe:num(values.rpe),sprintSeconds:num(values.sprintSeconds),...(["manual","gps","electronic"].includes(values.timingMethod)&&num(values.sprintSeconds)>0&&num(values.sprintMeters)>0?{timingMethod:values.timingMethod}:{}),sprintMeters:num(values.sprintMeters),repsDone:num(values.repsDone),...(values.mode==="live"&&Array.isArray(values.repTimes)&&values.repTimes.length&&values.repTimes.length<=100?{repTimes:values.repTimes.reduce((rows,row)=>window.P100repbook.record(rows,row),[])}:{}),sets:values.sets||"",notes:String(values.notes||"").slice(0,2000),source:"self-reported"};p.records=p.records||[];p.records.push(r);store();return r}
+if(!["completed","partial","skipped"].includes(status))throw Error("Invalid status");const r={id:uid(),key,at:iso(),status,mode:values.mode||"quick",date:values.date||day(),duration:num(values.duration),distanceKm:num(values.distanceKm),avgHr:num(values.avgHr),maxHr:num(values.maxHr),rpe:num(values.rpe),sprintSeconds:num(values.sprintSeconds),...(["manual","gps","electronic"].includes(values.timingMethod)&&num(values.sprintSeconds)>0&&num(values.sprintMeters)>0?{timingMethod:values.timingMethod}:{}),sprintMeters:num(values.sprintMeters),repsDone:num(values.repsDone),...(values.mode==="live"&&Array.isArray(values.repTimes)&&values.repTimes.length&&values.repTimes.length<=100?{repTimes:values.repTimes.reduce((rows,row)=>window.P100repbook.record(rows,row),[])}:{}),sets:values.sets||"",notes:String(values.notes||"").slice(0,2000),source:"self-reported"};
+// A failed write must not advance the plan or leave a phantom record on retry.
+const previous=p.records;
+p.records=[...(previous||[]),r];
+if(!persistState(false)){
+  p.records=previous;
+  throw Error("บันทึกการฝึกไม่สำเร็จ ตรวจสอบพื้นที่จัดเก็บแล้วลองอีกครั้งก่อนปิดหน้านี้");
+}
+return r}
 function recordRecovery(val){const p=profile(),d=val.date||day(),previous=p.recovery.find(x=>x.date===d)||{},r={...previous,date:d,updatedAt:iso(),source:"manual-check-in"};for(const key of ["sleep","rhr","hrv","fatigue","soreness","weight"]){if(val[key]!==undefined&&val[key]!==null&&val[key]!=="")r[key]=num(val[key])}if(val.notes!==undefined&&val.notes!=="")r.notes=String(val.notes).slice(0,1000);p.recovery=p.recovery.filter(x=>x.date!==d);p.recovery.push(r);p.recovery.sort((a,b)=>b.date.localeCompare(a.date));store()}
 function history(){const p=profile();const out=[];for(const plan of p.plans){const map=new Map(sessionsFor(plan).map(s=>[s.key,s]));for(const rec of plan.records)out.push({...rec,title:map.get(rec.key)?.title||rec.key,template:planTemplate(plan)?.name||""})}return out.sort((a,b)=>b.at.localeCompare(a.at))}
 function lastHardSprint(){return history().find(x=>x.status==="completed"&&/Sprint|100M/.test(x.title))}

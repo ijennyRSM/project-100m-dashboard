@@ -70,3 +70,40 @@ test('future plans do not appear completed or accept training writes',async({pag
     catch{return a.activePlan().records.length===0}
   })).toBe(true);
 });
+
+for(const live of [true,false])test('failed session write keeps draft and permits exactly one retry, live='+live,async({page})=>{
+  if(live){
+    await page.locator('[data-action=openLive]').first().click();
+  }else{
+    await page.locator('[data-page="plans"]:visible').first().click();
+    await page.locator('.plan-next-cta').click();
+    await page.locator('#workoutForm select[name=status]').selectOption('skipped');
+  }
+  const notes=page.locator(live?'#liveNotes':'#workoutForm textarea');
+  await notes.fill('retry-synthetic');
+  const before=await page.evaluate(()=>{
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='project100m-v2:guest')throw new DOMException('synthetic','QuotaExceededError');
+      return original.call(this,key,value);
+    };
+    window.restoreWrites=()=>{Storage.prototype.setItem=original};
+    return localStorage.getItem('project100m-v2:guest');
+  });
+  const alerts=[];
+  page.on('dialog',async d=>{if(d.type()==='alert')alerts.push(d.message());await d.accept()});
+  const save=page.locator(live?'[data-live=finish]':'[data-action=saveWorkout]');
+  await save.click();
+  expect(await page.evaluate(()=>window.P100.activePlan().records.length)).toBe(0);
+  expect(alerts).toHaveLength(1);
+  expect(await page.evaluate(()=>localStorage.getItem('project100m-v2:guest'))).toBe(before);
+  await expect(notes).toHaveValue('retry-synthetic');
+  await page.evaluate(()=>window.restoreWrites());
+  await save.click();
+  await page.reload();
+  const records=await page.evaluate(()=>window.P100.activePlan().records);
+  expect(records).toHaveLength(1);
+  expect(records[0].notes).toContain('retry-synthetic');
+  expect(records[0].status).toBe(live?'partial':'skipped');
+  expect(await page.evaluate(()=>window.P100Live.get())).toBeNull();
+});

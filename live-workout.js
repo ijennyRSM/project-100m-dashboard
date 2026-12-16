@@ -133,7 +133,7 @@ function finish(rpe=null,notes=""){
  A.profile().activeLive=null;
  try{
    A.recordSession(l.key,{status,mode:"live",date:A.day(),duration:dur,rpe:rpe===""?null:rpe,repsDone:sprint?.done??null,repTimes:sprint?.timings,sets,notes:"Live Workout · "+l.steps.map(x=>x.title+" "+x.done+"/"+x.total).join(" | ")+(notes?" · "+String(notes).slice(0,400):"")});
- }catch(err){A.profile().activeLive=l;A.store();throw err}
+ }catch(err){A.profile().activeLive=l;throw err}
  return {status,complete:all,duration:dur,progress};
 }
 function fmt(ms){const sec=Math.max(0,Math.floor(ms/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")}
