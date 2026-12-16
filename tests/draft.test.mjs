@@ -58,3 +58,23 @@ test('untrusted drafts, incomplete flags and malformed history fail closed',()=>
   assert.equal(preview(p,{}, {...clean,pain:'yes'}).action,'review');
   assert.equal(preview({...p,steps:[{durationSeconds:1,targetRpe:9.5}]},{},clean).action,'review');
 });
+
+test('unresolved warm-up terms stay in history but outside all candidate lists',()=>{
+  const warmupNames=['General warm-up','Quick Times','Prime Times'];
+  const [entry]=appendVersion([],{...input,warmupNames});
+  assert.deepEqual(entry.warmupNames,warmupNames);
+  for(const profile of [{},{sprintExperience:'experienced'}]){
+    const result=preview(entry,profile,clean);
+    assert.deepEqual(result.warmupCandidates,['General warm-up']);
+    assert.deepEqual(result.needsClarification,['Quick Times','Prime Times']);
+    assert.equal(result.canStart,false);
+    assert.ok(Object.isFrozen(result.needsClarification));
+  }
+  assert.equal(preview(entry,{},{pain:true}).action,'rest');
+});
+test('reject sparse warmups and inherited assessment fields',()=>{
+  assert.throws(()=>draft({...input,warmupNames:Array(1)}));
+  const inherited=Object.create(clean);
+  assert.equal(preview(p,{},inherited).action,'review');
+  assert.deepEqual(preview(p,Object.create({sprintExperience:'experienced'}),clean).warmupCandidates,['General warm-up']);
+});

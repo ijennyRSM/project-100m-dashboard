@@ -10,8 +10,9 @@ const names = [
   'Quick Times','Prime Times','Power Skips for Height','Power Skips for Distance',
   'Progressive acceleration runs'
 ];
+const unresolved = new Set(["Quick Times","Prime Times"]);
 export const warmups = Object.freeze(names.map(name=>Object.freeze({
-  name,description:null,repetitions:null,durationSeconds:null,distanceMeters:null,
+  name,needsCoachClarification:unresolved.has(name),description:null,repetitions:null,durationSeconds:null,distanceMeters:null,
   techniqueCues:Object.freeze([]),difficulty:null,commonMistakes:Object.freeze([]),
   purpose:null,mediaRef:null,status:'draft'
 })));
@@ -30,7 +31,7 @@ export function draft({id,version,module,steps,warmupNames=[]}){
   check(typeof id==='string' && /^[a-z0-9-]+$/.test(id),'id');
   check(count(version),'version');
   check(modules.includes(module),'module');
-  check(Array.isArray(warmupNames) && new Set(warmupNames).size===warmupNames.length && warmupNames.every(x=>names.includes(x)),'warmups');
+  check(Array.isArray(warmupNames) && warmupNames.length<=names.length && new Set(warmupNames).size===warmupNames.length && Array.from(warmupNames).every(x=>names.includes(x)),'warmups');
   check(Array.isArray(steps) && steps.length>0 && steps.length<=1000 && !Array.from(steps).includes(undefined),'steps');
   const items=steps.map(({durationSeconds,distanceMeters,repetitions,sets=1,restSeconds=0,
     targetEffort,targetRpe,perRepSeconds})=>{
@@ -70,9 +71,9 @@ export function preview(plan,profile={},signals={}){
   plan=draft(plan);
   profile??={};
   signals??={};
-  const reasons=flags.filter(k=>signals[k]===true);
-  const missing=flags.filter(k=>typeof signals[k]!=='boolean');
-  const novice=profile.sprintExperience!=='experienced';
+  const reasons=flags.filter(k=>Object.hasOwn(signals,k)&&signals[k]===true);
+  const missing=flags.filter(k=>!Object.hasOwn(signals,k)||typeof signals[k]!=='boolean');
+  const novice=!Object.hasOwn(profile,"sprintExperience")||profile.sprintExperience!=='experienced';
   const restricted=novice && (['maximum-velocity','plyometrics','acceleration','speed-endurance','strength-power'].includes(plan.module)
     ||plan.steps.some(s=>['maximum','hard'].includes(s.targetEffort)||s.targetRpe!=null));
   let action='as-planned';
@@ -83,6 +84,8 @@ export function preview(plan,profile={},signals={}){
   else if(signals.slowerReps || signals.performanceDecline || signals.highRpe)action='reduce-intensity';
   else if(signals.fatigue || signals.incomplete || signals.poorSleep)action='reduce-volume';
   else if(signals.rhrChange || signals.hrvChange)action='review';
-  const list=action==='as-planned'?plan.warmupNames.filter(n=>!novice||n==='General warm-up'):[];
-  return freeze({action,reasons,missing,restricted,warmupCandidates:list,canStart:false,status:'draft'});
+  const needsClarification=plan.warmupNames.filter(n=>unresolved.has(n));
+  const list=action==='as-planned'?plan.warmupNames.filter(n=>
+    !unresolved.has(n) && (!novice||n==='General warm-up')):[];
+  return freeze({action,reasons,missing,restricted,needsClarification,warmupCandidates:list,canStart:false,status:'draft'});
 }
