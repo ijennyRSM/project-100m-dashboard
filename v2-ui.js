@@ -38,6 +38,7 @@ spark:'<path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8zM19 17l
 cloud:'<path d="M20 17a4 4 0 0 0-2-7.5A6.5 6.5 0 0 0 5.8 11 4 4 0 0 0 6 19h12"/><path d="m9 15 3 3 3-3"/>',
 chevron:'<path d="m9 18 6-6-6-6"/>',
 shoe:'<path d="M2 14c3 0 6-1 8-5 1 2 4 5 9 6 2 1 3 2 3 4v1H2z"/><path d="m12 12-2 3m6 0-2 2"/>',
+map:'<path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2zM9 4v14m6-12v14"/>',
 book:'<path d="M4 4h15v16H4a2 2 0 0 1 0-4h15M4 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2"/>'
 };
 return '<svg class="ui-icon" aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||paths.spark)+'</svg>';
@@ -46,21 +47,19 @@ function hello(){
  const h=new Date().getHours();return h<11?"อรุณสวัสดิ์":h<17?"สวัสดีตอนบ่าย":"สวัสดีตอนเย็น";
 }
 function nav(){
- const navs=[["home","ภาพรวม","home"],["plans","แผนฝึก","plans"],["history","กิจกรรม","history"],["recovery","สุขภาพ","recovery"],["settings","บัญชี","settings"]];
+ const navs=[["home","หน้าหลัก","home"],["plans","การฝึก","plans"],["map","แผนที่","map"],["history","กิจกรรม","history"],["recovery","Recovery","recovery"],["settings","บัญชี","settings"]];
  return navs.map(([id,label,ic])=>'<button type="button" aria-label="'+label+'" data-page="'+id+'" '+((page===id||(page==="activity"&&id==="history"))?'aria-current="page"':'')+' class="'+((page===id||(page==="activity"&&id==="history"))?"active":"")+'">'+ico(ic,21)+'<b>'+label+'</b></button>').join("");
 }
 function header(){
- const p=A.profile(),user=A.cloudUser,cloud=A.cloudStatus;
+ const p=A.profile(),user=A.cloudUser,cloud=A.cloudStatus,pl=A.activePlan(),next=pl?A.planOverview(pl)?.next:null;
  const accountLabel=user?"ซิงก์ข้อมูลกับบัญชีแล้ว":"ข้อมูลในเครื่องนี้";
- return '<a class="skip-link" href="#main-content">ข้ามไปเนื้อหา</a><aside class="sidebar"><div class="brand">'+
- '<div class="brand-mark">'+ico("activity",24)+'</div><div><span class="brand-name">PROJECT 100M</span><small>MOVE AT YOUR PACE</small></div></div>'+
- '<div class="sidebar-caption">YOUR TRAINING SPACE</div><nav aria-label="เมนูหลัก">'+nav()+'</nav>'+
- '<div class="sidebar-note">'+ico("spark",18)+' <span>ไม่ต้องซ้อมตามวัน<br>กลับมาเมื่อพร้อม แล้วไปต่อได้เลย</span></div></aside>'+
- '<main class="main"><header class="top"><button type="button" class="top-brand" data-page="home"><span class="top-logo">'+ico("activity",20)+'</span><span>PROJECT <b>100M</b></span></button>'+
- '<div class="account"><button type="button" id="theme-mode" aria-label="โหมดมืด" aria-pressed="'+(document.documentElement.dataset.theme==="dark")+'"><span aria-hidden="true"></span></button><div class="account-meta"><span class="cloud-dot '+(cloud==="synced"?"ok":"")+'" title="'+esc(cloud)+'"></span><span class="cloud-label">'+esc(accountLabel)+'</span></div>'+
+ const record=next?'data-action="recordNext" data-key="'+esc(next.key)+'"':'data-page="plans"';
+ return '<a class="skip-link" href="#main-content">ข้ามไปเนื้อหา</a><main class="main"><header class="top"><div class="top-inner"><button type="button" class="top-brand" data-page="home" aria-label="PROJECT 100M หน้าหลัก">100<b>M</b></button>'+
+ '<nav class="top-nav" aria-label="เมนูหลัก">'+nav()+'</nav>'+
+ '<div class="account"><button type="button" class="top-record" '+record+'>＋ บันทึกกิจกรรม</button><button type="button" id="theme-mode" aria-label="โหมดมืด" aria-pressed="'+(document.documentElement.dataset.theme==="dark")+'"><span aria-hidden="true"></span></button><div class="account-meta" title="'+esc(accountLabel)+'"><span class="cloud-dot '+(cloud==="synced"?"ok":"")+'"></span><span class="cloud-label sr-only">'+esc(accountLabel)+'</span></div>'+
  '<label class="sr-only" for="switchProfile">เลือกโปรไฟล์</label><span class="avatar">'+esc(p.name?.slice(0,1).toUpperCase()||"A")+'</span>'+
- '<select id="switchProfile" aria-label="เลือกโปรไฟล์">'+A.profiles().map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></div></header>'+
- banner()+'<div class="content" id="main-content" tabindex="-1">'+content()+'</div>'+
+ '<select id="switchProfile" aria-label="เลือกโปรไฟล์">'+A.profiles().map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></div></div></header>'+
+ banner()+'<div class="content" data-view="'+esc(page)+'" id="main-content" tabindex="-1">'+content()+'</div>'+
  '<footer><span>Made for progress, at your pace.</span><a href="https://unsplash.com/photos/a-person-running-through-a-field-at-sunrise-d6mx781xnvM" target="_blank" rel="noopener">ภาพ: Uran Wang</a> · <a href="https://unsplash.com/photos/a-male-runner-in-starting-blocks-on-a-track-P-UYSWGKilA" target="_blank" rel="noopener">Peter Zhan / Unsplash</a></footer></main>'+
  '<nav class="bottom-nav" aria-label="เมนูมือถือ">'+nav()+'</nav>';
 }
@@ -160,18 +159,18 @@ function settings(){const user=A.cloudUser,c=A.cloudStatus,p=A.profile(),configu
 }
 function content(){
  if(window.P100Platform){if(page==="home")return window.P100Platform.dashboard();if(page==="history")return window.P100Platform.history();if(page==="activity")return window.P100Platform.detail(activityId)}
- switch(page){case "plans":return plans();case "workout":return workout();case "coach":return window.P100Insights?.coachView()||"<div class=\"panel\">ไม่สามารถโหลด Coach Insights ได้</div>";case "live":return window.P100Live?.render()||'<div class="warning">Live Workout unavailable</div>';case "history":return history();case "recovery":return recovery();case "settings":return settings();default:return summary()}
+ switch(page){case "map":return window.P100Map?.render()||"";case "plans":return plans();case "workout":return workout();case "coach":return window.P100Insights?.coachView()||"<div class=\"panel\">ไม่สามารถโหลด Coach Insights ได้</div>";case "live":return window.P100Live?.render()||'<div class="warning">Live Workout unavailable</div>';case "history":return history();case "recovery":return recovery();case "settings":return settings();default:return summary()}
 }
-function render(){const scope=A.namespace+":"+A.profile().id;if(renderedScope!==null&&renderedScope!==scope){activityId=null;chosenKey=null;draftWorkout={};if(page==="activity"){page="history";historyRoute("history",null,true)}}renderedScope=scope;app.innerHTML=header();document.title="PROJECT 100M — "+(page==="home"?"หน้าหลัก":page);if(page==="workout"&&Object.keys(draftWorkout).length){const f=document.getElementById("workoutForm");if(f)for(const [name,value] of Object.entries(draftWorkout)){const input=f.elements.namedItem(name);if(input&&["INPUT","TEXTAREA","SELECT"].includes(input.tagName)&&name!=="mode"&&name!=="key")input.value=value}if(draftWorkout.rpe){app.querySelectorAll("[data-rpe]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.rpe===String(draftWorkout.rpe))))}}}
+function render(){const scope=A.namespace+":"+A.profile().id;if(renderedScope!==null&&renderedScope!==scope){activityId=null;chosenKey=null;draftWorkout={};if(page==="activity"){page="history";historyRoute("history",null,true)}}renderedScope=scope;app.innerHTML=header();window.P100Map?.sync(page);document.title="PROJECT 100M — "+(page==="home"?"หน้าหลัก":page);if(page==="workout"&&Object.keys(draftWorkout).length){const f=document.getElementById("workoutForm");if(f)for(const [name,value] of Object.entries(draftWorkout)){const input=f.elements.namedItem(name);if(input&&["INPUT","TEXTAREA","SELECT"].includes(input.tagName)&&name!=="mode"&&name!=="key")input.value=value}if(draftWorkout.rpe){app.querySelectorAll("[data-rpe]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.rpe===String(draftWorkout.rpe))))}}}
 function captureWorkout(){const f=document.getElementById("workoutForm");if(f)draftWorkout=Object.fromEntries(new FormData(f))}
 
 function historyRoute(t,id,replace=false){const fragment=t==="activity"?"#activity/"+encodeURIComponent(id):"#"+t;if(location.hash!==fragment)window.history[replace?"replaceState":"pushState"](null,"",fragment)}
 function show(t){if(t==="plans"&&page!==t){chosenBlock=A.planOverview(A.activePlan())?.next?.block||1}page=t;notice="";historyRoute(t,activityId);render();document.getElementById("main-content")?.focus({preventScroll:true});window.scrollTo({top:0,behavior:"instant"})}
-function readRoute(){const hash=location.hash.slice(1);if(hash==="main-content")return;activityId=null;if(hash.startsWith("activity/")){try{activityId=decodeURIComponent(hash.slice(9));page="activity"}catch{page="history"}}else if(["home","history","plans","recovery","settings","coach"].includes(hash))page=hash;else if(hash)page="home";else page="home";render()}
+function readRoute(){const hash=location.hash.slice(1);if(hash==="main-content")return;activityId=null;if(hash.startsWith("activity/")){try{activityId=decodeURIComponent(hash.slice(9));page="activity"}catch{page="history"}}else if(["home","history","plans","map","recovery","settings","coach"].includes(hash))page=hash;else if(hash)page="home";else page="home";render()}
 window.addEventListener("popstate",readRoute);
 window.addEventListener("hashchange",()=>{readRoute();document.getElementById("main-content")?.focus({preventScroll:true})});
 function info(message){notice=message;render();window.scrollTo({top:0,behavior:"smooth"})}
-async function handleAction(el){const a=el.dataset.action;try{
+async function handleAction(el){const a=el.dataset.action==="recordNext"?"openWorkout":el.dataset.action;try{
 if(a==="openPlans"){draftWorkout={};show("plans")}
 else if(a==="resumeLive"){const l=window.P100Live?.get();if(!l)return;show("live");}
 else if(a==="openLive"){const L=window.P100Live;if(!L)throw Error("Live Workout ยังโหลดไม่สำเร็จ");if(L.start(el.dataset.key))show("live")}
