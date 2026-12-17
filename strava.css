@@ -140,3 +140,34 @@ a.activity-row.sv-card:hover{background:var(--surface);border-color:var(--accent
 .content [class*="plan-current"],.content .current-plan,.content .plan-hero{background:var(--surface)!important}
 .content .plan-overview,[data-theme=dark] .content .plan-overview{background:var(--surface)!important}
 .content .plan-next-cta{color:var(--text);border-color:var(--line)}
+
+/* extras */
+.fun-launch .btn{width:100%;margin-top:8px;justify-content:center}
+.fun-route{display:block;background:var(--bg);border-radius:8px}
+.fun-route svg{display:block;width:100%;height:auto;max-height:210px}
+.fun-gun{max-width:620px;margin:auto;text-align:center}
+.fun-gun .platform-heading{justify-content:center}
+.fun-pad{width:100%;min-height:52vh;border:0;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;background:#242428;touch-action:none;user-select:none;-webkit-user-select:none;padding:20px}
+.fun-pad b{font-size:clamp(58px,14vw,124px);line-height:1.1;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
+.fun-pad span{font-size:16px;opacity:.88}
+.fun-pad[data-phase=marks]{background:#3b3b44}
+.fun-pad[data-phase=set]{background:#7a2a07}
+.fun-pad[data-phase=go]{background:#fc5200}
+.fun-pad[data-phase=foul]{background:#b3121d}
+.fun-best b{color:var(--lime);font-size:20px;margin-left:8px}
+.fun-party{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(10,10,12,.68);overflow:hidden;padding:20px}
+.fun-party i{position:absolute;top:-20px;width:10px;height:18px;border-radius:3px;animation:fun-fall linear infinite}
+@keyframes fun-fall{to{transform:translateY(110vh) rotate(720deg)}}
+.fun-medal{position:relative;background:var(--surface);color:var(--text);border-radius:22px;padding:28px 34px;text-align:center;display:grid;gap:6px;min-width:min(300px,100%)}
+.fun-medal span{font-size:88px;line-height:1.1}
+.fun-medal small{color:var(--lime);font-weight:700;letter-spacing:.12em}
+.fun-medal b{font-size:48px;line-height:1.15;font-style:italic}
+.fun-medal p{margin:0 0 10px;color:var(--muted)}
+.fun-ghost{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;font-weight:600}
+.fun-ghost select{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px;background:var(--surface);color:var(--text)}
+.fun-gap{margin:12px 0 0;padding:14px;border-radius:10px;text-align:center;font-size:22px;font-weight:800;color:#fff;background:#c94100}
+.fun-gap[hidden]{display:none}
+.fun-gap[data-lead=yes]{background:#1d7a3e}
+@media(max-width:760px){.sv-home .fun-launch{order:1}}
+
+#main-content:focus,#main-content:focus-visible,[data-theme=dark] #main-content:focus-visible{outline:none}
