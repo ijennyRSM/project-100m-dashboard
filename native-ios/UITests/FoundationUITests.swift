@@ -240,13 +240,22 @@ final class FoundationUITests: XCTestCase {
     }
 
     func testDarkModeAndAccessibilityText() {
-        // Expanded matrix measured335s on SE before responsive Feed scrolling assertions.
-        // Keep all scenarios; seven minutes stays inside the existing CLI maximum.
+        // The full light+dark matrix exceeded seven minutes on the slower Xcode 26 simulator,
+        // so it is split per theme. Every scenario is still covered.
         executionTimeAllowance = 420
+        runAccessibilityMatrix(themes: ["dark"], includeHosted: false)
+    }
+
+    func testLightModeAccessibilityText() {
+        executionTimeAllowance = 420
+        runAccessibilityMatrix(themes: ["light"], includeHosted: true)
+    }
+
+    private func runAccessibilityMatrix(themes: [String], includeHosted: Bool) {
         let device = ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""
         let expectedWidth: CGFloat = device.contains("iPhone SE (3rd generation)") ? 375 : 393
         XCTAssertTrue(device.contains("iPhone SE (3rd generation)") || device.contains("iPhone 16"), "Unexpected simulator: \(device)")
-        for theme in ["light", "dark"] {
+        for theme in themes {
             for size in ["large", "xLarge", "AX5"] {
                 let app = launch(state: "stale", theme: theme, size: size)
                 assertCapsule(app)
@@ -270,6 +279,7 @@ final class FoundationUITests: XCTestCase {
                 app.terminate()
             }
         }
+        guard includeHosted else { return }
         // A hosted 320pt content container, not a claim of Display Zoom/device simulation.
         let hosted = launch(state: "stale", size: "xLarge", width: 320)
         verifyHealthLayout(hosted, theme: "light", size: "xLarge", name: "hosted-320-xLarge")

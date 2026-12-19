@@ -29,7 +29,7 @@ jobs:
       matrix:
         device: ['iPhone 16', 'iPhone SE (3rd generation)']
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       SIMULATOR_DEVICE: ${{ matrix.device }}
       SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -106,7 +106,7 @@ jobs:
       - name: Run simulator UI acceptance checks and capture screenshots
         # Cold simulator/test preparation took ~9min before the first case on a measured run.
         # Individual tests remain bounded by the existing420s maximum; retain every scenario.
-        timeout-minutes: 25
+        timeout-minutes: 35
         working-directory: native-ios
         run: |
           set -o pipefail
