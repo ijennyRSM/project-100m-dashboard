@@ -37,6 +37,16 @@ extension View {
         modifier(P100Glass(shape: shape, tint: tint, interactive: interactive))
     }
 
+    /// Material circle for toolbar items before iOS 26. On iOS 26 the navigation bar already
+    /// wraps toolbar items in system glass, so adding more would draw a ring inside a ring.
+    @ViewBuilder func p100ToolbarGlass<S: Shape>(in shape: S) -> some View {
+        if #available(iOS 26.0, *) {
+            self
+        } else {
+            p100Glass(in: shape)
+        }
+    }
+
     /// Groups nearby glass shapes so iOS 26 blends and morphs them as one material.
     @ViewBuilder func p100GlassGroup(spacing: CGFloat = 12) -> some View {
         if #available(iOS 26.0, *) {

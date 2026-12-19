@@ -72,13 +72,13 @@ struct WeekSummaryCard: View {
             NavigationLink { LiveWorkoutScreen(startKey: nil) } label: {
                 Text(training.live == nil ? "เริ่มฝึก" : "ฝึกต่อ").font(.headline)
                     .padding(.horizontal, 22).frame(minHeight: 44)
-                    .foregroundStyle(P100Theme.canvas).background(P100Theme.accent, in: Capsule())
+                    .foregroundStyle(P100Theme.canvas).p100Glass(in: Capsule(), tint: P100Theme.accent, interactive: true)
             }.buttonStyle(.plain)
         } else {
             NavigationLink { TrainingLibraryScreen() } label: {
                 Text("เลือกแผน").font(.headline)
                     .padding(.horizontal, 22).frame(minHeight: 44)
-                    .foregroundStyle(P100Theme.canvas).background(P100Theme.accent, in: Capsule())
+                    .foregroundStyle(P100Theme.canvas).p100Glass(in: Capsule(), tint: P100Theme.accent, interactive: true)
             }.buttonStyle(.plain)
         }
     }

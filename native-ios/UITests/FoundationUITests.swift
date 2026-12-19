@@ -175,10 +175,14 @@ final class FoundationUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Feed"].waitForExistence(timeout: 5))
             capture(app, "UI-Glass-tabbar-\(theme)")
             let scroll = app.scrollViews.firstMatch
-            for _ in 0..<3 { scroll.swipeUp() }
+            // One short drag that stays clear of the end of the feed: a bottom bounce reads as
+            // scrolling up and would restore the full bar before the capture.
+            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
             capture(app, "UI-Glass-minimized-\(theme)")
             XCTAssertTrue(app.tabBars.firstMatch.exists, "Minimized glass tab bar stays on screen")
-            for _ in 0..<2 { scroll.swipeDown() }
+            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+                .press(forDuration: 0.05, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
             capture(app, "UI-Glass-restored-\(theme)")
             XCTAssertTrue(tab(app, "Today").waitForExistence(timeout: 5))
             app.terminate()

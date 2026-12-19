@@ -97,7 +97,7 @@ struct IconLink<Destination: View>: View {
         NavigationLink { destination } label: {
             Image(systemName: symbol).font(.system(size: 20, weight: .semibold))
                 .frame(width: 44, height: 44)
-                .p100Glass(in: Circle(), interactive: true)
+                .p100ToolbarGlass(in: Circle())
         }.buttonStyle(.plain).accessibilityLabel(title)
             .accessibilityShowsLargeContentViewer { Label(title, systemImage: symbol) }
     }
