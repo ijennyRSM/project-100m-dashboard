@@ -25,16 +25,23 @@ concurrency:
 
 jobs:
   build-iphoneos:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 35
     env:
-      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
       CONFIGURATION: Release
       OUT: build/out
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Select newest stable Xcode 26 (iOS 26 SDK with Liquid Glass)
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_26*.app | grep -viE 'beta|rc' | sort -V | tail -1)
+          test -n "$XCODE" || { echo "::error::No stable Xcode 26 on this runner"; ls -d /Applications/Xcode*; exit 1; }
+          echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$XCODE/Contents/Developer" xcodebuild -version
+          DEVELOPER_DIR="$XCODE/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project

@@ -18,8 +18,22 @@ struct OutlineAction: ButtonStyle {
         configuration.label.font(.headline)
             .padding(.horizontal, 16).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 46)
             .foregroundStyle(accent ? P100Theme.accent : Color.primary)
-            .background(Color.primary.opacity(configuration.isPressed ? 0.08 : 0), in: Capsule())
-            .overlay(Capsule().strokeBorder(accent ? P100Theme.accent : Color.primary.opacity(0.35), lineWidth: 1.2))
+            .modifier(OutlineActionBackground(accent: accent, pressed: configuration.isPressed))
+    }
+}
+
+/// Liquid Glass capsule on iOS 26; the earlier outline elsewhere.
+private struct OutlineActionBackground: ViewModifier {
+    let accent: Bool
+    let pressed: Bool
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            content
+                .background(Color.primary.opacity(pressed ? 0.08 : 0), in: Capsule())
+                .overlay(Capsule().strokeBorder(accent ? P100Theme.accent : Color.primary.opacity(0.35), lineWidth: 1.2))
+        }
     }
 }
 
@@ -166,7 +180,7 @@ struct ProgramTile: View {
                 if isActive || !template.isAvailable {
                     Text(isActive ? "กำลังใช้" : "เร็ว ๆ นี้").font(.caption.bold())
                         .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(.regularMaterial, in: Capsule()).padding(12)
+                        .p100Glass(in: Capsule()).padding(12)
                 }
             }.frame(height: 120).clipped().accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {

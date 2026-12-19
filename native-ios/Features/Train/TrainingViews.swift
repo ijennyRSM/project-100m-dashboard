@@ -30,8 +30,21 @@ struct SecondaryAction: ButtonStyle {
         configuration.label.font(.headline)
             .padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(P100Theme.accent)
-            .background(P100Theme.accent.opacity(configuration.isPressed ? 0.16 : 0.08), in: Capsule())
-            .overlay(Capsule().strokeBorder(P100Theme.accent.opacity(0.5)))
+            .modifier(SecondaryActionBackground(pressed: configuration.isPressed))
+    }
+}
+
+/// Clear Liquid Glass on iOS 26; the earlier tinted outline elsewhere.
+private struct SecondaryActionBackground: ViewModifier {
+    let pressed: Bool
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            content
+                .background(P100Theme.accent.opacity(pressed ? 0.16 : 0.08), in: Capsule())
+                .overlay(Capsule().strokeBorder(P100Theme.accent.opacity(0.5)))
+        }
     }
 }
 

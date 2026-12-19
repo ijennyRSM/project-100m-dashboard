@@ -115,7 +115,7 @@ struct ActivityCard: View {
                 RouteMapView(route: route).frame(height: 260)
                     .overlay(alignment: .bottomLeading) {
                         Text("เส้นทางตัวอย่าง · ไม่ใช่ตำแหน่งของใคร").font(.caption2.bold())
-                            .padding(8).background(.regularMaterial, in: Capsule()).padding(12)
+                            .padding(8).p100Glass(in: Capsule()).padding(12)
                     }
             }
         }

@@ -23,21 +23,22 @@ struct MapsScreen: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 16).padding(.vertical, 6).frame(minHeight: 48)
-            .background(.regularMaterial, in: Capsule())
+            .p100Glass(in: Capsule())
             ChipPicker(labels: ["Easy Loop", "Short Loop"], selection: $route, id: "route-filter", filled: true)
             routeSummary
             Spacer(minLength: 0)
             HStack(alignment: .bottom) {
                 SampleBanner().padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(.regularMaterial, in: Capsule())
+                    .p100Glass(in: Capsule())
                 Spacer()
                 Button { recenter() } label: {
                     Image(systemName: "scope").font(.system(size: 20, weight: .semibold))
-                        .frame(width: 48, height: 48).background(.regularMaterial, in: Circle())
+                        .frame(width: 48, height: 48).p100Glass(in: Circle(), interactive: true)
                 }.buttonStyle(.plain).accessibilityLabel("กลับไปที่เส้นทาง").accessibilityIdentifier("map-recenter")
             // This non-scrolling layout does not receive the floating capsule's inset; clear it
             // explicitly (capsule ≈ 82pt) so the banner and recenter control stay visible.
-            }.padding(.bottom, 96)
+            // iOS 26 content already ends above the system glass tab bar.
+            }.padding(.bottom, p100SupportsLiquidGlass ? 8 : 96)
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

@@ -77,10 +77,15 @@ struct ChipPicker: View {
 
 struct PrimaryAction: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.headline)
+        let label = configuration.label.font(.headline)
             .padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(P100Theme.canvas)
-            .background(P100Theme.accent.opacity(configuration.isPressed ? 0.75 : 1), in: Capsule())
+        if #available(iOS 26.0, *) {
+            // Tinted, touch-reactive Liquid Glass: the prominent action of a screen.
+            label.glassEffect(.regular.tint(P100Theme.accent).interactive(), in: Capsule())
+        } else {
+            label.background(P100Theme.accent.opacity(configuration.isPressed ? 0.75 : 1), in: Capsule())
+        }
     }
 }
 
@@ -88,16 +93,11 @@ struct IconLink<Destination: View>: View {
     let title: String
     let symbol: String
     @ViewBuilder let destination: Destination
-    @Environment(\.accessibilityReduceTransparency) private var opaque
     var body: some View {
         NavigationLink { destination } label: {
             Image(systemName: symbol).font(.system(size: 20, weight: .semibold))
                 .frame(width: 44, height: 44)
-                .background {
-                    if opaque { Circle().fill(P100Theme.surface) }
-                    else { Circle().fill(.thinMaterial) }
-                }
-                .overlay(Circle().strokeBorder(.primary.opacity(0.1)))
+                .p100Glass(in: Circle(), interactive: true)
         }.buttonStyle(.plain).accessibilityLabel(title)
             .accessibilityShowsLargeContentViewer { Label(title, systemImage: symbol) }
     }
@@ -135,7 +135,7 @@ struct RouteIllustration: View {
         .overlay(alignment: .bottomLeading) {
             if showsCaption {
                 Text("เส้นทางสมมติ · ไม่มีพิกัด").font(.caption2.bold())
-                    .padding(8).background(.regularMaterial, in: Capsule()).padding(12)
+                    .padding(8).p100Glass(in: Capsule()).padding(12)
             }
         }
         .accessibilityElement(children: .ignore)

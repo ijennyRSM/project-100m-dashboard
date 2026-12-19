@@ -25,7 +25,7 @@ struct GroupsScreen: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                         Text(section == "Events" ? "วันสมมติ" : "ตัวอย่าง").font(.subheadline.bold())
                             .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8)).padding(12)
+                            .p100Glass(in: RoundedRectangle(cornerRadius: 8)).padding(12)
                     }.frame(height: 200).clipped().accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 8) {
                         Text(title).font(.title3.bold()).accessibilityIdentifier("groups-content-title")

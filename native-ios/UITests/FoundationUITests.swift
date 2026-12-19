@@ -3,14 +3,23 @@ import XCTest
 final class FoundationUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
+    /// iOS 26 uses the system Liquid Glass tab bar; iOS 17–18 use the identified material capsule.
     private func tab(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        app.buttons["tab-\(name.lowercased())"]
+        if #available(iOS 26.0, *) { return app.tabBars.buttons[name] }
+        return app.buttons["tab-\(name.lowercased())"]
     }
 
     private func assertCapsule(_ app: XCUIApplication) {
         let names = ["Feed", "Today", "Train", "Health", "Me"]
-        XCTAssertFalse(app.tabBars.firstMatch.isHittable, "Stock tab bar must not duplicate the capsule")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tab-")).count, 5)
+        if #available(iOS 26.0, *) {
+            XCTAssertTrue(app.tabBars.firstMatch.exists, "System Liquid Glass tab bar must be present")
+            XCTAssertEqual(app.tabBars.firstMatch.buttons.count, 5)
+            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tab-")).firstMatch.exists,
+                           "Legacy capsule must not duplicate the system tab bar")
+        } else {
+            XCTAssertFalse(app.tabBars.firstMatch.isHittable, "Stock tab bar must not duplicate the capsule")
+            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "tab-")).count, 5)
+        }
         let window = app.windows.firstMatch.frame
         var last: CGFloat = -1
         for name in names {
@@ -45,9 +54,10 @@ final class FoundationUITests: XCTestCase {
         XCTAssertTrue(button.isSelected)
     }
 
-    private func launch(state: String = "missing", theme: String = "light", size: String = "large", width: Int? = nil) -> XCUIApplication {
+    private func launch(state: String = "missing", theme: String = "light", size: String = "large", width: Int? = nil,
+                        extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--ui-reset", "--ui-health-state=\(state)", "--ui-theme=\(theme)", "--ui-text-size=\(size)"]
+        app.launchArguments = ["--ui-testing", "--ui-reset", "--ui-health-state=\(state)", "--ui-theme=\(theme)", "--ui-text-size=\(size)"] + extra
         if let width { app.launchArguments.append("--ui-content-width=\(width)") }
         app.launch()
         let found = tab(app, "Today").waitForExistence(timeout: 15)
@@ -103,7 +113,7 @@ final class FoundationUITests: XCTestCase {
                 let button = tab(app, name)
                 button.tap()
                 XCTAssertTrue(button.isSelected)
-                XCTAssertEqual(button.value as? String, "selected")
+                if #unavailable(iOS 26.0) { XCTAssertEqual(button.value as? String, "selected") }
                 XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
                 if name != "Health" {
                     assertScreenContent(app, name)
@@ -146,6 +156,25 @@ final class FoundationUITests: XCTestCase {
             selectChip(app, "profile-section", "More")
             XCTAssertTrue(app.buttons["Apple Health และอุปกรณ์"].exists)
             capture(app, "UI-Profile-More-\(theme)")
+            app.terminate()
+        }
+    }
+
+    /// iOS 26 only: the system glass tab bar shrinks while scrolling down and returns on scroll up.
+    func testLiquidGlassTabBarMinimizesOnScroll() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Liquid Glass tab bar needs iOS 26") }
+        for theme in ["light", "dark"] {
+            let app = launch(theme: theme, extra: ["--ui-glass-minimize"])
+            tab(app, "Feed").tap()
+            XCTAssertTrue(app.navigationBars["Feed"].waitForExistence(timeout: 5))
+            capture(app, "UI-Glass-tabbar-\(theme)")
+            let scroll = app.scrollViews.firstMatch
+            for _ in 0..<3 { scroll.swipeUp() }
+            capture(app, "UI-Glass-minimized-\(theme)")
+            XCTAssertTrue(app.tabBars.firstMatch.exists, "Minimized glass tab bar stays on screen")
+            for _ in 0..<2 { scroll.swipeDown() }
+            capture(app, "UI-Glass-restored-\(theme)")
+            XCTAssertTrue(tab(app, "Today").waitForExistence(timeout: 5))
             app.terminate()
         }
     }

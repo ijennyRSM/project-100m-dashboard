@@ -24,27 +24,55 @@ struct RootView: View {
     private var selection: Binding<AppTab> {
         Binding(get: { AppTab(rawValue: storedTab) ?? .today }, set: { storedTab = $0.rawValue })
     }
+
     var body: some View {
+        if #available(iOS 26.0, *) {
+            glassTabs
+        } else {
+            capsuleTabs
+        }
+    }
+
+    /// iOS 26: the system tab bar is Apple's own Liquid Glass. It floats over content, its
+    /// selection lens can be dragged between tabs, and it shrinks while the user scrolls down.
+    @available(iOS 26.0, *)
+    private var glassTabs: some View {
         TabView(selection: selection) {
-            NavigationStack(path: $feedPath) { FeedScreen() }
-                .toolbar(.hidden, for: .tabBar)
-                .tabItem { Label(AppTab.feed.title, systemImage: AppTab.feed.symbol) }.tag(AppTab.feed)
-            NavigationStack(path: $todayPath) { TodayScreen() }
-                .toolbar(.hidden, for: .tabBar)
-                .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.symbol) }.tag(AppTab.today)
-            NavigationStack(path: $trainPath) { TrainingScreen() }
-                .toolbar(.hidden, for: .tabBar)
-                .tabItem { Label(AppTab.train.title, systemImage: AppTab.train.symbol) }.tag(AppTab.train)
-            NavigationStack(path: $healthPath) { HealthScreen() }
-                .toolbar(.hidden, for: .tabBar)
-                .tabItem { Label(AppTab.health.title, systemImage: AppTab.health.symbol) }.tag(AppTab.health)
-            NavigationStack(path: $mePath) { MeScreen() }
-                .toolbar(.hidden, for: .tabBar)
-                .tabItem { Label(AppTab.me.title, systemImage: AppTab.me.symbol) }.tag(AppTab.me)
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                Tab(tab.title, systemImage: tab.symbol, value: tab) { stack(for: tab) }
+            }
+        }
+        // UI tests keep the full bar so every tab stays tappable; one test opts in to minimizing.
+        .tabBarMinimizeBehavior(Self.minimizesOnScroll ? .onScrollDown : .never)
+        .tint(P100Theme.accent)
+    }
+
+    /// iOS 17–18: material capsule that imitates the floating bar (no system glass API).
+    private var capsuleTabs: some View {
+        TabView(selection: selection) {
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                stack(for: tab)
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label(tab.title, systemImage: tab.symbol) }.tag(tab)
+            }
         }
         .toolbar(.hidden, for: .tabBar)
         .safeAreaInset(edge: .bottom, spacing: 0) { MaterialCapsuleBar(selection: selection) }
         .tint(P100Theme.accent)
+    }
+
+    @ViewBuilder private func stack(for tab: AppTab) -> some View {
+        switch tab {
+        case .feed: NavigationStack(path: $feedPath) { FeedScreen() }
+        case .today: NavigationStack(path: $todayPath) { TodayScreen() }
+        case .train: NavigationStack(path: $trainPath) { TrainingScreen() }
+        case .health: NavigationStack(path: $healthPath) { HealthScreen() }
+        case .me: NavigationStack(path: $mePath) { MeScreen() }
+        }
+    }
+
+    private static var minimizesOnScroll: Bool {
+        !UITestConfiguration.enabled || ProcessInfo.processInfo.arguments.contains("--ui-glass-minimize")
     }
 }
 
