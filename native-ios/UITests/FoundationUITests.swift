@@ -27,11 +27,17 @@ final class FoundationUITests: XCTestCase {
             XCTAssertTrue(button.isHittable)
             XCTAssertGreaterThanOrEqual(button.frame.width, 44)
             XCTAssertGreaterThanOrEqual(button.frame.height, 44)
-            XCTAssertGreaterThan(button.frame.minX, last)
             XCTAssertGreaterThanOrEqual(button.frame.minX, window.minX)
             XCTAssertLessThanOrEqual(button.frame.maxX, window.maxX)
             XCTAssertLessThanOrEqual(button.frame.maxY, window.maxY)
-            last = button.frame.maxX
+            if #available(iOS 26.0, *) {
+                // System glass tab buttons have slightly overlapping touch regions; keep left-to-right order.
+                XCTAssertGreaterThan(button.frame.midX, last)
+                last = button.frame.midX
+            } else {
+                XCTAssertGreaterThan(button.frame.minX, last)
+                last = button.frame.maxX
+            }
         }
     }
 
